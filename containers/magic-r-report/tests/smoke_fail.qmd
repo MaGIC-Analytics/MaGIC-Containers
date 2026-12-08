@@ -1,0 +1,16 @@
+---
+title: "`r params$title`"
+format: html
+engine: knitr
+params:
+  title: "Failing document"
+  subtitle: ""
+  bundles_dir: "bundles"
+---
+
+This document must fail to render (tests/checks.sh, check render_failure_propagates): its only
+chunk stops with an error, so `quarto render` has to exit non-zero.
+
+```{r}
+stop("MAGIC intentional failure")
+```

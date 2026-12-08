@@ -1,0 +1,26 @@
+# magic-r-de: direct dependencies, each pinned. The image installs from environment.lock.txt
+# (the solved, explicit package list), never from this file. See README.md.
+name: magic-r-de
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - conda-forge::r-base=4.5.3
+  - bioconda::bioconductor-tximport=1.38.2
+  - bioconda::bioconductor-deseq2=1.50.2
+  - bioconda::bioconductor-apeglm=1.32.0
+  - conda-forge::r-ashr=2.2_63
+  - bioconda::bioconductor-limma=3.68.5
+  - bioconda::bioconductor-complexheatmap=2.26.1
+  - conda-forge::r-circlize=0.4.18
+  - conda-forge::r-ggplot2=4.0.5
+  - conda-forge::r-ggrepel=0.9.8
+  - conda-forge::r-ggvenndiagram=1.5.7
+  - conda-forge::r-upsetr=1.4.1
+  - conda-forge::r-data.table=1.18.6.1
+  - conda-forge::r-jsonlite=2.0.0
+  - conda-forge::r-optparse=1.9.1
+  - conda-forge::r-rcolorbrewer=1.1_3
+  - conda-forge::r-scales=1.4.0
+  - conda-forge::r-ragg=1.5.2
+  - conda-forge::procps-ng=4.0.6

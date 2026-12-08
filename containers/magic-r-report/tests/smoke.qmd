@@ -1,0 +1,76 @@
+---
+title: "`r params$title`"
+subtitle: "`r params$subtitle`"
+format: html
+engine: knitr
+execute:
+  echo: false
+  warning: false
+params:
+  title: "Default title (should be replaced by params.yml)"
+  subtitle: "Default subtitle"
+  bundles_dir: "bundles"
+---
+
+<!--
+Smoke-test document for magic-r-report (tests/checks.sh, check render_self_contained).
+It deliberately sets no embed-resources key: the render command's `-M embed-resources:true`
+alone must give a self-contained page. It probes which ways of writing a data- attribute
+survive the render; the results are recorded in README.md for task 07's report template.
+-->
+
+::: {.callout-warning data-magic-warning="probe_on_callout"}
+## Callout with the attribute on the callout itself
+
+MAGIC-CALLOUT-ONE: the data-magic-warning attribute is written on this callout div.
+:::
+
+:::: {data-magic-warning="probe_on_wrapper"}
+::: {.callout-warning}
+## Callout inside a wrapping div
+
+MAGIC-CALLOUT-TWO: the data-magic-warning attribute is written on a plain div around this callout.
+:::
+::::
+
+::: {data-magic-module="probe_module" data-magic-status="ok"}
+## Module section (Pandoc fenced div)
+
+```{r}
+#| label: json-value
+probe <- jsonlite::fromJSON(file.path(params$bundles_dir, "probe.json"))
+cat("MAGIC-JSON-VALUE:", probe$answer, "\n")
+```
+
+::: {data-magic-artifact="probe_module.scatter.png"}
+```{r}
+#| label: fig-scatter
+#| fig-cap: "MAGIC-FIGURE-CAPTION"
+library(ggplot2)
+ggplot(data.frame(x = 1:10, y = (1:10)^2), aes(x, y)) + geom_point() + labs(title = "Probe plot")
+```
+:::
+
+```{r}
+#| label: dt-table
+DT::datatable(data.frame(gene = c("MAGICDTGENEA", "MAGICDTGENEB"), value = c(1.5, 2.5)))
+```
+
+```{r}
+#| label: plotly-widget
+plotly::plot_ly(x = c(1, 2, 3), y = c(3, 1, 2), type = "scatter", mode = "markers", name = "MAGICPLOTLYTRACE")
+```
+
+```{r}
+#| label: htmltools-probe
+htmltools::div(`data-magic-probe` = "htmltools", "MAGIC-HTMLTOOLS-DIV")
+```
+
+```{=html}
+<div data-magic-probe="rawhtml">MAGIC-RAW-HTML-DIV</div>
+```
+
+::: {data-magic-probe="fenced"}
+MAGIC-FENCED-DIV
+:::
+:::

@@ -1,0 +1,25 @@
+# magic-r-enrich: direct dependencies, each pinned. The image installs from environment.lock.txt
+# (the solved, explicit package list), never from this file. See README.md.
+name: magic-r-enrich
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - conda-forge::r-base=4.5.3
+  - bioconda::bioconductor-fgsea=1.36.2
+  - bioconda::bioconductor-clusterprofiler=4.18.4
+  - bioconda::bioconductor-enrichplot=1.30.5
+  - bioconda::bioconductor-gsva=2.4.9
+  - bioconda::r-wgcna=1.74
+  - conda-forge::r-igraph=2.3.4
+  - conda-forge::r-ggraph=2.2.2
+  - bioconda::bioconductor-complexheatmap=2.26.1
+  - conda-forge::r-ggplot2=4.0.5
+  - conda-forge::r-ggrepel=0.9.8
+  - conda-forge::r-data.table=1.18.6.1
+  - conda-forge::r-jsonlite=2.0.0
+  - conda-forge::r-optparse=1.9.1
+  - conda-forge::r-ragg=1.5.2
+  - conda-forge::r-msigdbr=26.1.1
+  - conda-forge::r-babelgene=22.9
+  - conda-forge::procps-ng=4.0.6

@@ -1,0 +1,192 @@
+# Build, smoke-test and publish the images under containers/<name>/.
+#
+# For every containers/<name>/ that holds a Dockerfile and changed in the event (changes to
+# *.md files alone do not count), or the image named in a manual run:
+#   1. refuse to continue if ghcr.io/<owner>/<name>:<VERSION> already exists (a published tag
+#      is never rebuilt in place: bump VERSION),
+#   2. build the image and load it into the runner's Docker,
+#   3. run containers/<name>/tests/smoke.sh <image ref> (the only test script CI runs),
+#   4. on pushes to main and manual runs only, push the image that was tested (no rebuild) and
+#      write its digest to the job summary. Pull requests never push.
+# The Apptainer smoke tests are a local check (see each image README) and are not run here.
+
+name: build-images
+
+on:
+  pull_request:
+    paths:
+      - "containers/**"
+      - ".github/workflows/build.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "containers/**"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+    inputs:
+      image:
+        description: "Directory name under containers/ to build, or 'all'"
+        required: true
+        default: "all"
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  detect:
+    name: Select images
+    runs-on: ubuntu-24.04
+    outputs:
+      images: ${{ steps.select.outputs.images }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: List changed image directories
+        id: select
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_IMAGE: ${{ github.event.inputs.image }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          all_images() {
+            find containers -mindepth 2 -maxdepth 2 -name Dockerfile -printf '%h\n' | xargs -r -n1 basename | sort -u
+          }
+          changed_images() { # changed_images <base> <head>
+            git diff --name-only "$1" "$2" -- containers/ \
+              | grep -v '\.md$' \
+              | awk -F/ 'NF >= 3 { print $2 }' \
+              | sort -u \
+              | while read -r d; do [ -f "containers/$d/Dockerfile" ] && echo "$d"; done
+          }
+          case "$EVENT" in
+            workflow_dispatch)
+              if [ "$INPUT_IMAGE" = "all" ]; then
+                list="$(all_images)"
+              elif [ -f "containers/$INPUT_IMAGE/Dockerfile" ]; then
+                list="$INPUT_IMAGE"
+              else
+                echo "::error::containers/$INPUT_IMAGE/Dockerfile does not exist"
+                exit 1
+              fi
+              ;;
+            pull_request)
+              list="$(changed_images "$PR_BASE" "$PR_HEAD")"
+              ;;
+            push)
+              if [ -z "$PUSH_BEFORE" ] || [ "$PUSH_BEFORE" = "0000000000000000000000000000000000000000" ]; then
+                list="$(all_images)"
+              else
+                list="$(changed_images "$PUSH_BEFORE" "$PUSH_AFTER")"
+              fi
+              ;;
+            *)
+              list=""
+              ;;
+          esac
+          json="$(printf '%s\n' "$list" | sed '/^$/d' | jq -R . | jq -cs .)"
+          echo "Images: $json"
+          echo "images=$json" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.image }}
+    needs: detect
+    if: needs.detect.outputs.images != '[]'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.detect.outputs.images) }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Image reference
+        id: ref
+        env:
+          OWNER: ${{ github.repository_owner }}
+          IMAGE_DIR: ${{ matrix.image }}
+        run: |
+          set -euo pipefail
+          version="$(tr -d '[:space:]' < "containers/${IMAGE_DIR}/VERSION")"
+          if [ -z "$version" ]; then
+            echo "::error::containers/${IMAGE_DIR}/VERSION is empty or missing"
+            exit 1
+          fi
+          owner="$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')"
+          name="$(printf '%s' "$IMAGE_DIR" | tr '[:upper:]' '[:lower:]')"
+          ref="ghcr.io/${owner}/${name}:${version}"
+          echo "Image: $ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Refuse to rebuild a published tag
+        env:
+          REF: ${{ steps.ref.outputs.ref }}
+          IMAGE_DIR: ${{ matrix.image }}
+        run: |
+          set -uo pipefail
+          if out="$(docker buildx imagetools inspect "$REF" 2>&1)"; then
+            echo "::error::$REF is already published. A published tag is never rebuilt in place: bump containers/${IMAGE_DIR}/VERSION."
+            exit 1
+          fi
+          if printf '%s' "$out" | grep -qiE 'not found|manifest unknown|name unknown|404'; then
+            echo "$REF is not published yet."
+          else
+            echo "::error::Could not determine whether $REF exists: $out"
+            exit 1
+          fi
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build and load
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: containers/${{ matrix.image }}
+          tags: ${{ steps.ref.outputs.ref }}
+          load: true
+          push: false
+          pull: true
+
+      - name: Smoke test
+        env:
+          REF: ${{ steps.ref.outputs.ref }}
+          IMAGE_DIR: ${{ matrix.image }}
+        run: bash "containers/${IMAGE_DIR}/tests/smoke.sh" "$REF"
+
+      - name: Push the tested image
+        if: github.event_name != 'pull_request'
+        env:
+          REF: ${{ steps.ref.outputs.ref }}
+        run: |
+          set -euo pipefail
+          docker push "$REF"
+          digest="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REF" | grep -F "${REF%:*}@" | head -n 1)"
+          echo "Pushed $REF ($digest)"
+          {
+            echo "### Published"
+            echo ""
+            echo "- Image: \`$REF\`"
+            echo "- Digest: \`$digest\`"
+          } >> "$GITHUB_STEP_SUMMARY"
