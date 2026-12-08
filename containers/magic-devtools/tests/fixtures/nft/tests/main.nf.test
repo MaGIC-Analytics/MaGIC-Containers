@@ -1,0 +1,75 @@
+nextflow_process {
+
+    name "Test Process NFX_PROBE"
+    script "../main.nf"
+    process "NFX_PROBE"
+
+    test("docker task runs in the task image") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'PRJ000_S01', single_end:false ], file("${moduleDir}/main.nf", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            def probe = path(process.out.probe[0][1]).text
+            def jvmTmp = System.getProperty('java.io.tmpdir')
+            def ws = System.getenv('MAGIC_WS')
+            assertAll(
+                { assert process.success },
+                { assert probe.contains('python=3.14.5') },
+                { assert ws != null && jvmTmp.startsWith(ws + '/.nfx-home/tmp/') },
+                { assert path(process.out.versions[0]).text.contains('python: 3.14.5') }
+            )
+        }
+    }
+
+    test("docker task reads sibling test data") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'PRJ000_S02', single_end:false ], file(params.magic_testdata_base + '/LICENSE', checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            def probe = path(process.out.probe[0][1]).text
+            def expected = System.getenv('MAGIC_T00_LICENSE_SHA256')
+            if (!expected) {
+                def license = new File(System.getenv('MAGIC_TESTDATA_BASE') + '/LICENSE')
+                expected = java.security.MessageDigest.getInstance('SHA-256').digest(license.bytes).encodeHex().toString()
+            }
+            assertAll(
+                { assert process.success },
+                { assert probe.contains('python=3.14.5') },
+                { assert probe.contains('sha256=' + expected) }
+            )
+        }
+    }
+
+    test("stub run") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'PRJ000_S03', single_end:false ], file("${moduleDir}/main.nf", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.probe[0][1]).text.contains('stub=true') },
+                { assert path(process.out.versions[0]).text.contains('python: stub') }
+            )
+        }
+    }
+}

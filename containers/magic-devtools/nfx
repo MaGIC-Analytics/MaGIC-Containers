@@ -1,0 +1,264 @@
+#!/usr/bin/env bash
+# nfx: run Nextflow, nf-test and nf-core/tools from the magic-devtools image against the
+# host Docker daemon ("Docker outside of Docker"). Interface: PLAN.md sections 3 and 14.2.
+#
+#   nfx nextflow <args...>      Nextflow 26.10.5
+#   nfx nf-test  <args...>      nf-test 0.9.5
+#   nfx nf-core  <args...>      nf-core/tools 4.2.2
+#   nfx shell    <args...>      bash <args...> inside the image (e.g. nfx shell -c 'cmd')
+#   nfx --help | -h             usage
+#
+# Needs only bash, coreutils, git (optional, for the commit identity) and docker on the host.
+
+set -uo pipefail
+
+readonly NFX_NXF_VER="26.10.5"
+readonly DOCKER_SOCK="/var/run/docker.sock"
+
+die() {
+    printf 'nfx: %s\n' "$*" >&2
+    exit 2
+}
+
+usage() {
+    cat <<'EOF'
+Usage: nfx <subcommand> [args...]
+
+Subcommands
+  nextflow <args...>   Nextflow 26.10.5
+  nf-test  <args...>   nf-test 0.9.5
+  nf-core  <args...>   nf-core/tools 4.2.2
+  shell    <args...>   bash <args...> inside the image, e.g. nfx shell -c 'command'
+  --help, -h           this text
+
+Runs ghcr.io/magic-analytics/magic-devtools:<VERSION> (VERSION file beside this script) as
+--user "$(id -u):$(id -g)" --group-add <gid of /var/run/docker.sock>, --network host, with the
+workspace (three directories above this script, $WS) mounted at the same path, the Docker
+socket mounted, and the physical current directory as the working directory.
+
+Set by nfx (a caller's value is never used):
+  HOME=$WS/.nfx-home  NXF_HOME=$HOME/.nextflow  XDG_CONFIG_HOME=$HOME/.config
+  XDG_CACHE_HOME=$HOME/.cache  TMPDIR=NXF_TEMP=$WS/.nfx-home/tmp/<pid> (removed on exit)
+  NXF_DIST (from the image)  USER=LOGNAME=$(id -un)
+  NFT_JAVA_ARGS gains -Djava.io.tmpdir=<TMPDIR> (default -Xmx10G when unset)
+Defaults (a caller's value wins):
+  NFT_WORKDIR=$WS/.nfx-home/nft/<$PWD relative to $WS, '/' -> '_'; '_ws' for $WS itself>
+  MAGIC_WS=$WS  MAGIC_TESTDATA_BASE=$WS/magic-testdata
+  GIT_AUTHOR_NAME/GIT_COMMITTER_NAME, GIT_AUTHOR_EMAIL/GIT_COMMITTER_EMAIL from host
+  'git config --get user.name' / 'user.email' when configured
+Passed through by name: NXF_*, NFT_*, MAGIC_* (except the forced ones), GH_TOKEN, GITHUB_TOKEN.
+When GH_TOKEN is set, git in the container gets an in-memory credential helper for
+https://github.com (GIT_CONFIG_COUNT/GIT_CONFIG_KEY_n/GIT_CONFIG_VALUE_n; no token in any value).
+
+Refusals (exit status 2, message 'nfx: ...', no container started):
+  no subcommand or an unknown one; current directory, NFT_WORKDIR or NXF_WORK outside $WS;
+  NXF_VER set to anything but 26.10.5; Docker socket missing; image not built.
+
+The exit status is the tool's exit status. SIGINT, SIGTERM or SIGHUP stops the container.
+EOF
+}
+
+# ---------------------------------------------------------------- arguments
+if [[ $# -eq 0 ]]; then
+    die "no subcommand given (expected nextflow, nf-test, nf-core or shell; see nfx --help)"
+fi
+case "$1" in
+    -h | --help) usage; exit 0 ;;
+    nextflow | nf-test | nf-core) entrypoint="$1" ;;
+    shell) entrypoint="bash" ;;
+    *) die "unknown subcommand '$1' (expected nextflow, nf-test, nf-core or shell; see nfx --help)" ;;
+esac
+shift
+
+# ---------------------------------------------------------------- workspace and paths
+self="$(readlink -f -- "${BASH_SOURCE[0]}")" || die "cannot resolve the location of this script"
+script_dir="$(dirname -- "$self")"
+WS="$(cd -- "$script_dir/../../.." && pwd -P)" || die "cannot resolve the workspace from $script_dir"
+[[ -f "$script_dir/VERSION" ]] || die "VERSION file missing beside $self"
+version="$(tr -d '[:space:]' <"$script_dir/VERSION")"
+[[ -n "$version" ]] || die "VERSION file beside $self is empty"
+IMG="ghcr.io/magic-analytics/magic-devtools:${version}"
+NFX_HOME_DIR="$WS/.nfx-home"
+
+cwd="$(pwd -P 2>/dev/null)" || die "cannot resolve the current directory"
+if [[ "$cwd" != "$WS" && "$cwd" != "$WS"/* ]]; then
+    die "current directory $cwd is outside the workspace $WS"
+fi
+
+# Absolute, normalised (.. and symlinks resolved) form of a path; relative to the current dir.
+normalise() {
+    local p="$1"
+    [[ "$p" == /* ]] || p="$cwd/$p"
+    realpath -m -- "$p"
+}
+
+inside_ws() { [[ "$1" == "$WS"/* ]]; }
+
+if [[ -n "${NXF_VER:-}" && "$NXF_VER" != "$NFX_NXF_VER" ]]; then
+    die "NXF_VER=$NXF_VER refused; the image pins Nextflow $NFX_NXF_VER (unset NXF_VER or set it to $NFX_NXF_VER)"
+fi
+
+if [[ -n "${NFT_WORKDIR:-}" ]]; then
+    nft_workdir="$(normalise "$NFT_WORKDIR")" || die "cannot resolve NFT_WORKDIR=$NFT_WORKDIR"
+    inside_ws "$nft_workdir" || die "NFT_WORKDIR=$NFT_WORKDIR resolves to $nft_workdir, outside the workspace $WS"
+else
+    rel="${cwd#"$WS"}"
+    rel="${rel#/}"
+    name="${rel//\//_}"
+    [[ -n "$name" ]] || name="_ws"
+    nft_workdir="$NFX_HOME_DIR/nft/$name"
+fi
+
+nxf_work=""
+if [[ -n "${NXF_WORK:-}" ]]; then
+    nxf_work="$(normalise "$NXF_WORK")" || die "cannot resolve NXF_WORK=$NXF_WORK"
+    inside_ws "$nxf_work" || die "NXF_WORK=$NXF_WORK resolves to $nxf_work, outside the workspace $WS"
+fi
+
+[[ -S "$DOCKER_SOCK" ]] || die "Docker socket $DOCKER_SOCK not found"
+sock_gid="$(stat -c %g -- "$DOCKER_SOCK")" || die "cannot read the group of $DOCKER_SOCK"
+command -v docker >/dev/null 2>&1 || die "docker command not found on the host"
+
+uid="$(id -u)"
+gid="$(id -g)"
+login="$(id -un 2>/dev/null || echo "$uid")"
+
+# Host git identity (read before HOME is changed for the container).
+host_git_name=""
+host_git_email=""
+if command -v git >/dev/null 2>&1; then
+    host_git_name="$(git config --get user.name 2>/dev/null || true)"
+    host_git_email="$(git config --get user.email 2>/dev/null || true)"
+fi
+host_docker_config="${DOCKER_CONFIG:-${HOME:+$HOME/.docker}}"
+
+# ---------------------------------------------------------------- image (first docker call)
+if ! docker image inspect "$IMG" >/dev/null 2>&1; then
+    die "image $IMG is not built; build it with: docker build --network host -t $IMG $script_dir"
+fi
+
+# ---------------------------------------------------------------- host directories
+tmp_dir="$NFX_HOME_DIR/tmp/$$"
+rm -rf -- "$tmp_dir" 2>/dev/null
+mkdir -p -- "$NFX_HOME_DIR/.nextflow" "$NFX_HOME_DIR/.config" "$NFX_HOME_DIR/.cache" \
+    "$tmp_dir" "$nft_workdir" || die "cannot create the nfx directories under $NFX_HOME_DIR"
+
+cleanup() {
+    rm -rf -- "$tmp_dir" 2>/dev/null ||
+        printf 'nfx: warning: could not remove %s\n' "$tmp_dir" >&2
+}
+trap cleanup EXIT
+
+# ---------------------------------------------------------------- environment for the container
+# Values reach the container by name only (-e NAME), so nothing (GH_TOKEN in particular) appears
+# on a command line. The variables are set only in the subshell that runs the docker client.
+env_names=()
+
+# Pass-through of the caller's NXF_*, NFT_*, MAGIC_* (forced and rewritten names excluded).
+while IFS= read -r var; do
+    case "$var" in
+        NXF_HOME | NXF_TEMP | NXF_DIST | NXF_WORK | NFT_WORKDIR | NFT_JAVA_ARGS) continue ;;
+        NXF_VER) [[ -n "${NXF_VER:-}" ]] || continue ;;
+    esac
+    env_names+=("$var")
+done < <(compgen -e | grep -E '^(NXF_|NFT_|MAGIC_)' || true)
+for var in GH_TOKEN GITHUB_TOKEN; do
+    [[ -n "${!var+x}" ]] && env_names+=("$var")
+done
+git_identity_names=()
+for var in GIT_AUTHOR_NAME GIT_COMMITTER_NAME; do
+    [[ -n "${!var+x}" || -n "$host_git_name" ]] && git_identity_names+=("$var")
+done
+for var in GIT_AUTHOR_EMAIL GIT_COMMITTER_EMAIL; do
+    [[ -n "${!var+x}" || -n "$host_git_email" ]] && git_identity_names+=("$var")
+done
+
+nft_java_args="${NFT_JAVA_ARGS:--Xmx10G} -Djava.io.tmpdir=$tmp_dir"
+
+git_cfg_names=()
+if [[ -n "${GH_TOKEN:-}" ]]; then
+    git_cfg_names=(GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GIT_CONFIG_KEY_1 GIT_CONFIG_VALUE_1)
+fi
+
+container="nfx-$$-${RANDOM}${RANDOM}"
+docker_args=(run --rm --init -i --name "$container")
+if [[ -t 0 && -t 1 ]]; then
+    docker_args+=(-t)
+fi
+docker_args+=(
+    --user "$uid:$gid" --group-add "$sock_gid"
+    --network host
+    -v "$WS:$WS" -v "$DOCKER_SOCK:$DOCKER_SOCK"
+    -w "$cwd"
+    -e HOME -e NXF_HOME -e XDG_CONFIG_HOME -e XDG_CACHE_HOME -e TMPDIR -e NXF_TEMP
+    -e USER -e LOGNAME -e MAGIC_WS -e MAGIC_TESTDATA_BASE -e NFT_WORKDIR -e NFT_JAVA_ARGS
+)
+[[ -n "$nxf_work" ]] && docker_args+=(-e NXF_WORK)
+for var in "${env_names[@]}" "${git_identity_names[@]}" "${git_cfg_names[@]}"; do
+    case "$var" in
+        MAGIC_WS | MAGIC_TESTDATA_BASE) continue ;; # already named above
+    esac
+    docker_args+=(-e "$var")
+done
+docker_args+=(--entrypoint "$entrypoint" "$IMG" "$@")
+
+run_docker() {
+    # Docker client's own configuration stays the caller's, although HOME changes below.
+    [[ -n "$host_docker_config" ]] && export DOCKER_CONFIG="$host_docker_config"
+    export MAGIC_WS="${MAGIC_WS:-$WS}"
+    export MAGIC_TESTDATA_BASE="${MAGIC_TESTDATA_BASE:-$WS/magic-testdata}"
+    export HOME="$NFX_HOME_DIR"
+    export NXF_HOME="$HOME/.nextflow"
+    export XDG_CONFIG_HOME="$HOME/.config"
+    export XDG_CACHE_HOME="$HOME/.cache"
+    export TMPDIR="$tmp_dir"
+    export NXF_TEMP="$tmp_dir"
+    export USER="$login" LOGNAME="$login"
+    export NFT_WORKDIR="$nft_workdir"
+    export NFT_JAVA_ARGS="$nft_java_args"
+    [[ -n "$nxf_work" ]] && export NXF_WORK="$nxf_work"
+    unset NXF_DIST
+    if [[ -z "${GIT_AUTHOR_NAME+x}" && -n "$host_git_name" ]]; then export GIT_AUTHOR_NAME="$host_git_name"; fi
+    if [[ -z "${GIT_COMMITTER_NAME+x}" && -n "$host_git_name" ]]; then export GIT_COMMITTER_NAME="$host_git_name"; fi
+    if [[ -z "${GIT_AUTHOR_EMAIL+x}" && -n "$host_git_email" ]]; then export GIT_AUTHOR_EMAIL="$host_git_email"; fi
+    if [[ -z "${GIT_COMMITTER_EMAIL+x}" && -n "$host_git_email" ]]; then export GIT_COMMITTER_EMAIL="$host_git_email"; fi
+    if [[ ${#git_cfg_names[@]} -gt 0 ]]; then
+        # Entry 0 clears helpers defined elsewhere; entry 1 answers 'get' for github.com from the
+        # GH_TOKEN variable at the moment git asks. The value holds the variable's name only.
+        export GIT_CONFIG_COUNT=2
+        export GIT_CONFIG_KEY_0='credential.https://github.com.helper'
+        export GIT_CONFIG_VALUE_0=''
+        export GIT_CONFIG_KEY_1='credential.https://github.com.helper'
+        # shellcheck disable=SC2016  # ${GH_TOKEN} must stay unexpanded
+        export GIT_CONFIG_VALUE_1='!f() { test "$1" = get || exit 0; echo username=x-access-token; echo "password=${GH_TOKEN}"; }; f'
+    fi
+    exec docker "${docker_args[@]}"
+}
+
+docker_pid=""
+on_signal() {
+    local sig="$1" code="$2"
+    trap '' INT TERM HUP
+    printf 'nfx: received SIG%s, stopping container %s\n' "$sig" "$container" >&2
+    if [[ -n "$docker_pid" ]]; then
+        # A stop that finds no container (not created yet) falls back to signalling the client,
+        # which proxies the signal to the container.
+        docker stop --time 20 "$container" >/dev/null 2>&1 || kill -TERM "$docker_pid" 2>/dev/null
+        wait "$docker_pid" 2>/dev/null
+    fi
+    exit "$code"
+}
+trap 'on_signal INT 130' INT
+trap 'on_signal TERM 143' TERM
+trap 'on_signal HUP 129' HUP
+
+# The docker client runs in the background so that a signal to nfx is handled at once; stdin is
+# passed on explicitly (a background job would otherwise read /dev/null).
+exec 3<&0
+run_docker <&3 3<&- &
+docker_pid=$!
+exec 3<&-
+
+wait "$docker_pid"
+rc=$?
+exit "$rc"

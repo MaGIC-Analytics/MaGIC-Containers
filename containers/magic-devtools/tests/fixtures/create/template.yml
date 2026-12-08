@@ -1,0 +1,7 @@
+org: magic
+name: nfxsmoke
+description: Throwaway pipeline created by the nfx acceptance test
+author: nfx-test
+version: 0.1.0dev
+is_nfcore: false
+skip_features: [igenomes, nf_core_configs, github_badges, codespaces, vscode, seqera_platform, gpu, rocrate, email, fastqc, citations]

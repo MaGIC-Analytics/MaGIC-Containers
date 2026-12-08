@@ -1,0 +1,24 @@
+nextflow_process {
+
+    name "Test Process NFX_PROBE (fails on purpose)"
+    script "../main.nf"
+    process "NFX_PROBE"
+
+    test("deliberate failure") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'PRJ000_S09', single_end:false ], file("${moduleDir}/main.nf", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            // This assertion is false on purpose: the acceptance test expects a non-zero exit.
+            assert process.out.probe.size() == 42
+        }
+    }
+}
