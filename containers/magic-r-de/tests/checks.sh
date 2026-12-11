@@ -21,7 +21,8 @@ mkdir -p "$TMPDIR"
 # Libraries that must load. Task 11 (the freeze) extends this list and nowhere else.
 LIBRARIES=(
     tximport DESeq2 apeglm ashr limma ComplexHeatmap circlize ggplot2 ggrepel ggVennDiagram
-    UpSetR data.table jsonlite optparse RColorBrewer scales ragg
+    UpSetR data.table jsonlite optparse RColorBrewer scales ragg SummarizedExperiment S4Vectors
+    BiocParallel
 )
 
 # Lock export command (identical in README.md, section "Lock export command").
@@ -110,6 +111,23 @@ check_lock_matches_image() {
     echo "NOTE: $(wc -l <<<"$img") packages match"
 }
 
+check_thread_caps() {
+    # Dockerfile ENV (task 15): BLAS and OpenMP single-threaded. The R process must hold one
+    # thread after a BLAS call (an uncapped OpenBLAS starts one thread per core).
+    local v
+    for v in OMP_NUM_THREADS OPENBLAS_NUM_THREADS MKL_NUM_THREADS; do
+        [[ "${!v:-}" == 1 ]] || { echo "$v is '${!v:-}', expected 1"; return 1; }
+    done
+    Rscript -e '
+        m <- matrix(stats::runif(1e6), 1000)
+        x <- crossprod(m)
+        th <- grep("^Threads:", readLines("/proc/self/status"), value = TRUE)
+        th <- as.integer(sub("^Threads:[[:space:]]*", "", th))
+        cat(sprintf("NOTE: OMP/OPENBLAS/MKL_NUM_THREADS=1, R threads after a BLAS call: %d\n", th))
+        if (!identical(th, 1L)) stop("R holds ", th, " threads after a BLAS call, expected 1")
+    '
+}
+
 check_graphics_headless() {
     local out rc
     out="$(graphics_headless_r 2>&1)"; rc=$?
@@ -188,6 +206,7 @@ run_check path_without_activation check_path_without_activation
 run_check libraries_load check_libraries_load
 run_check read_only_non_root check_read_only_non_root
 run_check lock_matches_image check_lock_matches_image
+run_check thread_caps check_thread_caps
 run_check graphics_headless check_graphics_headless
 run_check deseq2_micro_run check_deseq2_micro_run
 exit "$failed"

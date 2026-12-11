@@ -9,11 +9,14 @@ dependencies:
   - bioconda::bioconductor-fgsea=1.36.2
   - bioconda::bioconductor-clusterprofiler=4.18.4
   - bioconda::bioconductor-enrichplot=1.30.5
+  - conda-forge::r-cowplot=1.2.0
   - bioconda::bioconductor-gsva=2.4.9
+  - bioconda::bioconductor-biocparallel=1.44.0
   - bioconda::r-wgcna=1.74
   - conda-forge::r-igraph=2.3.4
   - conda-forge::r-ggraph=2.2.2
   - bioconda::bioconductor-complexheatmap=2.26.1
+  - conda-forge::r-circlize=0.4.18
   - conda-forge::r-ggplot2=4.0.5
   - conda-forge::r-ggrepel=0.9.8
   - conda-forge::r-data.table=1.18.6.1

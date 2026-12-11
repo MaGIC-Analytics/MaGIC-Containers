@@ -8,6 +8,9 @@ dependencies:
   - conda-forge::r-base=4.5.3
   - bioconda::bioconductor-tximport=1.38.2
   - bioconda::bioconductor-deseq2=1.50.2
+  - bioconda::bioconductor-summarizedexperiment=1.40.0
+  - bioconda::bioconductor-s4vectors=0.48.1
+  - bioconda::bioconductor-biocparallel=1.44.0
   - bioconda::bioconductor-apeglm=1.32.0
   - conda-forge::r-ashr=2.2_63
   - bioconda::bioconductor-limma=3.68.5

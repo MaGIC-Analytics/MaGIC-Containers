@@ -18,7 +18,7 @@ FROM mambaorg/micromamba:2.10.0-debian13-slim@sha256:e1476182cd40eb1f7c0cfae4ade
 
 LABEL org.opencontainers.image.source="https://github.com/MaGIC-Analytics/MaGIC-Containers" \
       org.opencontainers.image.title="magic-r-enrich" \
-      org.opencontainers.image.version="1.0.0" \
+      org.opencontainers.image.version="1.0.1" \
       org.opencontainers.image.description="R 4.5 / Bioconductor 3.22: fgsea, clusterProfiler, enrichplot, GSVA, WGCNA, igraph, ggraph; bundled MSigDB 2026.1 gene sets and STRING v12.0 tables"
 
 USER root
@@ -44,6 +44,10 @@ RUN set -eu; \
 
 COPY --chown=root:root --chmod=0755 bin/magic-export-genesets.R bin/magic-export-string.R /opt/magic/bin/
 
+# Thread caps: BLAS (OpenBLAS, pthreads build) and OpenMP run single-threaded, so a task's
+# parallelism is only what the module asks for (forked workers, nThreads) and multi-process
+# R tasks do not oversubscribe shared nodes. How a host value interacts with them under
+# Apptainer: README.md, "Environment contract".
 ENV PATH=/opt/magic/bin:/opt/conda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
@@ -51,6 +55,9 @@ ENV PATH=/opt/magic/bin:/opt/conda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:
     R_LIBS_USER=/opt/magic/nonexistent/R_LIBS_USER \
     R_PROFILE_USER=/opt/magic/nonexistent/R_PROFILE_USER \
     R_ENVIRON_USER=/opt/magic/nonexistent/R_ENVIRON_USER \
+    OMP_NUM_THREADS=1 \
+    OPENBLAS_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1 \
     MAGIC_DATA_DIR=/opt/magic/data
 
 # ---------------------------------------------------------------------------------------------

@@ -2,9 +2,9 @@
 
 R 4.5 / Bioconductor 3.22 image for the magic modules `PATHWAY`, `GSVA`, `WGCNA` and
 `STRING_PPI`, with bundled MSigDB 2026.1 gene-set tables and STRING v12.0 tables.
-Image: `ghcr.io/magic-analytics/magic-r-enrich:1.0.0` (tag = `VERSION`). The image holds
-packages and bundled data only; the analysis scripts live in `magic-modules`. The two helper
-scripts in `bin/` are data-build tools. Licences and attribution: `ATTRIBUTION.md` (also at
+Image: `ghcr.io/magic-analytics/magic-r-enrich:1.0.1` (tag = `VERSION`; changes at the end).
+The image holds packages and bundled data only; the analysis scripts live in `magic-modules`.
+The two helper scripts in `bin/` are data-build tools. Licences and attribution: `ATTRIBUTION.md` (also at
 `/opt/magic/data/ATTRIBUTION.md`).
 
 ## Packages
@@ -18,11 +18,14 @@ Direct dependencies (`environment.yml`), with the exact build installed from
 | `bioconductor-fgsea` | 1.36.2 `r45ha27e39d_0` | bioconda | fgsea |
 | `bioconductor-clusterprofiler` | 4.18.4 `r45hdfd78af_0` | bioconda | clusterProfiler |
 | `bioconductor-enrichplot` | 1.30.5 `r45hdfd78af_0` | bioconda | enrichplot |
+| `r-cowplot` | 1.2.0 `r45hc72bb7e_2` | conda-forge | cowplot (`cowplot::plot_grid()` in `pathway.R`) |
 | `bioconductor-gsva` | 2.4.9 `r45h262fe30_0` | bioconda | GSVA (2.x parameter API: `gsvaParam`, `ssgseaParam`) |
+| `bioconductor-biocparallel` | 1.44.0 `r45ha27e39d_1` | bioconda | BiocParallel (`BiocParallel::` in `pathway.R` and `gsva.R`) |
 | `r-wgcna` | 1.74 `r45h0df16ae_1` | bioconda | WGCNA |
 | `r-igraph` | 2.3.4 `r45h58b3285_0` | conda-forge | igraph |
 | `r-ggraph` | 2.2.2 `r45h3697838_0` | conda-forge | ggraph |
 | `bioconductor-complexheatmap` | 2.26.1 `r45hdfd78af_0` | bioconda | ComplexHeatmap |
+| `r-circlize` | 0.4.18 `r45hc72bb7e_0` | conda-forge | circlize (`circlize::colorRamp2()` in `gsva.R` and `wgcna.R`) |
 | `r-ggplot2` | 4.0.5 `r45h9cad52b_0` | conda-forge | ggplot2 |
 | `r-ggrepel` | 0.9.8 `r45h3697838_0` | conda-forge | ggrepel |
 | `r-data.table` | 1.18.6.1 `r45hbd9402d_0` | conda-forge | data.table |
@@ -33,10 +36,12 @@ Direct dependencies (`environment.yml`), with the exact build installed from
 | `r-babelgene` | 22.9 `r45hc72bb7e_4` | conda-forge | babelgene (ortholog table of the mouse rule) |
 | `procps-ng` | 4.0.6 `h3cf9a74_1` | conda-forge | (`ps`, needed by Nextflow's task wrapper) |
 
-Also loaded by the tests because module briefs call them directly; they arrive as dependencies
-and are not listed in `environment.yml`: `BiocParallel` 1.44.0 (`bioconductor-biocparallel`),
-`cowplot` 1.2.0 (`r-cowplot`), `circlize` 0.4.18 (`r-circlize`). The STRINGdb package is **not**
-installed (it contacts string-db.org on every load); a test asserts its absence.
+Every R package the module templates load with `library()` or call as `pkg::` is a direct entry
+(audit of task 15; base and recommended R packages excepted). In 1.0.0, `r-cowplot`,
+`r-circlize` and `bioconductor-biocparallel` arrived only as dependencies of other packages
+(`enrichplot`, `ComplexHeatmap`, `fgsea`, ...); 1.0.1 pins them at the versions already locked,
+and the lock file did not change. The STRINGdb package is **not** installed (it contacts
+string-db.org on every load); a test asserts its absence.
 
 Base image: `mambaorg/micromamba:2.10.0-debian13-slim@sha256:e1476182cd40eb1f7c0cfae4adec9bfd78f3d7f05c61368306abfdc8939c1198`
 (multi-platform index digest; linux/amd64 manifest `sha256:fd932cb5baacb572f3c41e9230c5b0cef4a7b26c211f1e247197adda3898fd00`).
@@ -57,6 +62,26 @@ Fonts come with `r-base` (`fonts-conda-ecosystem`); the fontconfig cache is buil
   `--no-home` under Apptainer.
 - No package cache, no downloaded archive in any layer (`micromamba clean -afy` in the install
   layer; the lock file is bind-mounted into the build, not copied).
+- `OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1` (since 1.0.1): BLAS and
+  OpenMP code run single-threaded. The image's BLAS is OpenBLAS 0.3.34, the pthreads build;
+  uncapped, it starts one thread per visible core in every R process (32 on the 32-core
+  workstation), on top of the parallelism a module asks for (`gsva` forks
+  `MulticoreParam(workers = cpus)`, `wgcna` runs `nThreads = cpus`), so multi-process R tasks
+  would oversubscribe a shared cluster node. With the caps a task uses
+  only what its module requests (`task.cpus`). MKL is not in the image; `MKL_NUM_THREADS` keeps
+  the cap if an MKL BLAS ever replaces OpenBLAS. Check `thread_caps`: the three variables are
+  `1` and the R process holds one thread after a BLAS call.
+- **Apptainer and host values:** checked for 1.0.1 with Apptainer 1.6.0 on the workstation
+  (`docker-daemon:` image). Under `apptainer exec --no-home` **without** `--cleanenv`, a host
+  `OMP_NUM_THREADS=8` (or `OPENBLAS_NUM_THREADS=8`) does **not** reach the container: R sees `1`
+  and runs one thread. Host variables the image does not set do pass through. A value set with
+  `APPTAINERENV_OMP_NUM_THREADS=8` or `--env OMP_NUM_THREADS=8` (also with `--cleanenv`) does
+  override the image, and so does any `export` in the task script that runs inside the
+  container. The converted image writes the variables as
+  `export OMP_NUM_THREADS="${OMP_NUM_THREADS:-"1"}"` (`/.singularity.d/env/10-docker2singularity.sh`),
+  so a runtime that passes the host value into that script would let the host value win.
+  Other Apptainer or Singularity versions were not checked. The image does not work around
+  either behaviour; check the cluster's version.
 - `MAMBA_ROOT_PREFIX=/opt/conda` and the other `MAMBA_*` variables come from the base image.
 
 ### Conda activation scripts and the decision taken
@@ -188,7 +213,8 @@ The tables are built in a separate `data` build stage; the export steps run with
 download and fail). Only `/opt/magic/data` is copied into the final image: no raw download and
 no msigdbr cache (which still holds the stripped sets) is in any layer.
 
-Measured (final build, 2026-12-08): image 2.95 GB (`docker image ls`); `/opt/magic/data` 32 MB
+Measured (1.0.0 build of 2026-12-08; the 1.0.1 build of 2026-12-11 gives the same figures): image
+2.95 GB (`docker image ls`); `/opt/magic/data` 32 MB
 (`du -sm`): `msigdb/human/genesets.tsv.gz` 11,252,240 bytes, `msigdb/mouse/genesets.tsv.gz`
 10,699,852, `string/human/edges.tsv.gz` 5,581,257, `string/human/nodes.tsv.gz` 216,090,
 `string/mouse/edges.tsv.gz` 4,845,433, `string/mouse/nodes.tsv.gz` 235,965,
@@ -210,7 +236,7 @@ produced (exit 0 = valid).
 
 ```bash
 docker run --rm --network host -u "$(id -u):$(id -g)" -v "$PWD/out:/work" -w /work \
-  ghcr.io/magic-analytics/magic-r-enrich:1.0.0 \
+  ghcr.io/magic-analytics/magic-r-enrich:1.0.1 \
   magic-export-genesets.R --species "Danio rerio" --outdir /work/zebrafish --cache_dir /work/cache --manifest /work/MANIFEST.json
 ```
 
@@ -240,8 +266,8 @@ bash containers/magic-r-enrich/tests/smoke_apptainer.sh [IMAGE_REF]   # host App
 `IMAGE_REF` defaults to `ghcr.io/magic-analytics/magic-r-enrich:$(cat VERSION)`. Both run
 `tests/checks.sh` inside the image (same isolation as described for magic-r-de) and print one
 `PASS`/`FAIL` line per check: `path_without_activation`, `libraries_load`, `read_only_non_root`,
-`lock_matches_image`, `graphics_headless`, `enrich_api_probe`, `data_layout`, `genesets_schema`,
-`genesets_key_rules`, `genesets_validation_passes_on_valid`, `genesets_validation_fails_on_legacy`,
+`lock_matches_image`, `thread_caps`, `graphics_headless`, `enrich_api_probe`, `data_layout`,
+`genesets_schema`, `genesets_key_rules`, `genesets_validation_passes_on_valid`, `genesets_validation_fails_on_legacy`,
 `genesets_validation_fails_on_biocarta`, `genesets_validation_fails_on_empty_key`,
 `genesets_validation_fails_on_missing_id`, `genesets_validation_fails_on_mouse_native`,
 `string_schema`, `string_helper_toy`, `string_helper_empty_fails`, `helpers_on_path`,
@@ -289,3 +315,13 @@ A tag that has been published is never rebuilt in place: bump `VERSION` first if
 6. Rebuild without cache (host network: the default bridge has no DNS on the workstation):
    `docker build --no-cache --network=host -t "$IMG" containers/magic-r-enrich/`
 7. Run both smoke tests; all checks must pass. Then re-run the module tests of tasks 05 and 06.
+
+## Changes
+
+- `1.0.0` (2026-12-08; on GHCR since 2026-12-11): first release.
+- `1.0.1` (2026-12-11): `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` set to `1`
+  in the image `ENV`; `r-cowplot` 1.2.0, `r-circlize` 0.4.18 and `bioconductor-biocparallel` 1.44.0
+  become direct pins of `environment.yml`. Same package set as 1.0.0: `environment.lock.txt` is
+  unchanged and the package export of the image equals 1.0.0's. The six bundled tables are
+  byte-identical to 1.0.0's (sha256); the two `MANIFEST.json` files differ only in `build_date`, and
+  `ATTRIBUTION.md` only in its version line.
