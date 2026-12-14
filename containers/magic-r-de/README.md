@@ -36,7 +36,7 @@ Direct dependencies (`environment.yml`), with the exact build installed from
 | `procps-ng` | 4.0.6 `h3cf9a74_1` | conda-forge | (`ps`, needed by Nextflow's task wrapper) |
 
 Every R package the module templates load with `library()` or call as `pkg::` is a direct entry
-(audit of task 15; base and recommended R packages excepted). The three Bioconductor
+(checked for 1.0.1; base and recommended R packages excepted). The three Bioconductor
 infrastructure packages were added in 1.0.1 at the versions already locked: the lock file did
 not change.
 
@@ -113,20 +113,19 @@ bash containers/magic-r-de/tests/smoke_apptainer.sh [IMAGE_REF]   # host Apptain
 filesystem, tmpfs `/tmp` and scratch, caller's uid:gid, entrypoint bypassed. Apptainer: one
 `apptainer exec --cleanenv --no-home docker-daemon:<image>:<tag>` with `tests/`, the lock file
 and a scratch directory bound explicitly; scratch and Apptainer cache under
-`${MAGIC_SMOKE_SCRATCH:-<workspace>/.nfx-home/smoke_apptainer}`. The library list to extend at
-the freeze is `LIBRARIES` in `tests/checks.sh` (it lives nowhere else).
+`${MAGIC_SMOKE_SCRATCH:-<workspace>/.nfx-home/smoke_apptainer}`. The library list to extend when
+a package is added is `LIBRARIES` in `tests/checks.sh` (it lives nowhere else).
 
 Measured (`docker image ls`): 1.0.0 (2026-12-08) 1.85 GB; 1.0.1 (2026-12-11) 1.85 GB.
 
-## Rebuild procedure (task 11, "the freeze")
+## Rebuild procedure (adding a package)
 
 Run from `magic-containers/`, with `IMG=ghcr.io/magic-analytics/magic-r-de:$(cat containers/magic-r-de/VERSION)`
-and a scratch directory `S` under the workspace (for example `S=$WS/.nfx-home/task_11`; never `/tmp`).
+and an existing scratch directory `S` under the workspace (never `/tmp`).
 A tag that has been published is never rebuilt in place: bump `VERSION` first if it was.
 
-1. Collect requests: `missing_packages/task_<NN>.txt` lines whose field 1 is `magic-r-de`
-   (check each file with the `awk` line in `missing_packages/README.md`).
-2. Add each requested spec, pinned (`channel::package=version`), to `environment.yml`.
+1. Choose each package to add, with one exact version from conda-forge or bioconda.
+2. Add each spec, pinned (`channel::package=version`), to `environment.yml`.
 3. Dry-run solve and keep the output (record only; the lock below decides what is installed):
    ```bash
    docker run --rm --network host -v "$PWD/containers/magic-r-de/environment.yml:/tmp/environment.yml:ro" \
@@ -145,13 +144,15 @@ A tag that has been published is never rebuilt in place: bump `VERSION` first if
    comm -13 "$S/old.sorted" "$S/new.sorted"           # the added packages only
    mv containers/magic-r-de/environment.lock.txt.new containers/magic-r-de/environment.lock.txt
    ```
-   If the install fails, or the first `comm` count is not 0, a requested package needs an
-   existing pin to move: stop and ask the user. (Tried on 2026-12-08 on `magic-r-report` with
-   `conda-forge::r-praise=1.0.0`: 0 lines changed, one line added.)
+   If the install fails, or the first `comm` count is not 0, a new package needs an existing
+   pin to move: stop. This procedure only adds packages; it never moves an existing pin.
+   (Tried on 2026-12-08 on `magic-r-report` with `conda-forge::r-praise=1.0.0`: 0 lines
+   changed, one line added.)
 5. Add the new libraries to `LIBRARIES` in `tests/checks.sh`.
 6. Rebuild without cache (host network: the default bridge has no DNS on the workstation):
    `docker build --no-cache --network=host -t "$IMG" containers/magic-r-de/`
-7. Run both smoke tests; all checks must pass. Then re-run the module tests of tasks 03 and 04.
+7. Run both smoke tests; all checks must pass. Then re-run the nf-test suites of the
+   modules that use the image (`TXIMPORT`, `DESEQ2`, `DE_PLOTS` in `magic-modules`).
 
 ## Changes
 

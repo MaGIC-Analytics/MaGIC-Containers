@@ -16,8 +16,9 @@ deno, deno_dom, pandoc, dart-sass, esbuild, typst and typst-gather under
 `/opt/quarto/bin/tools/x86_64/` and finds them from its own location, so **no `QUARTO_*`
 variable is set and nothing depends on conda activation**. The conda `quarto` package is not
 installed (the conda fallback was not needed). Proven under Docker without network and under
-`apptainer exec --cleanenv --no-home` with the render environment of PLAN.md 7.6 (check
-`render_self_contained`). `quarto --version` prints `1.11.9`, also from an empty environment.
+`apptainer exec --cleanenv --no-home` with the module's render environment (`HOME`, `TMPDIR` and
+the `XDG_*` directories inside the task directory; check `render_self_contained`).
+`quarto --version` prints `1.11.9`, also from an empty environment.
 Quarto runs R through `Rscript` on `PATH`. (`pandoc` 3.14 from conda-forge is also installed, as
 a dependency of `r-rmarkdown`; Quarto uses its own bundled pandoc.)
 
@@ -69,9 +70,9 @@ Base image: `mambaorg/micromamba:2.10.0-debian13-slim@sha256:e1476182cd40eb1f7c0
 | `activate-r-base.sh` | runs `R CMD javareconf`; sets `RSTUDIO_WHICH_R` | No: no Java, no RStudio. Not baked in. |
 | `libglib_activate.sh` | prepends `$CONDA_PREFIX/share` to `XDG_DATA_DIRS` | No: GLib/GTK data lookup only; R graphics (ragg, pdf, Cairo png) need it not. Not baked in. |
 
-## What survives the render (for the report template, task 07)
+## What survives the render (for the report template)
 
-`tests/smoke.qmd` is rendered exactly as the module will render (the exports of PLAN.md 7.6,
+`tests/smoke.qmd` is rendered exactly as the module will render (the module's environment exports,
 `cp -L` to `report.qmd`, a minimal `_quarto.yml`, a `params.yml` with `title`, `subtitle`,
 `bundles_dir`, and `quarto render report.qmd --execute-params params.yml -M embed-resources:true`).
 The document sets no `embed-resources` key: the command-line flag alone gives one
@@ -90,7 +91,7 @@ Result (Docker and Apptainer, 2026-12-08):
 | Raw HTML block (```` ```{=html} ````) | yes | as written |
 
 Order is preserved: both `data-magic-warning` elements come before the `data-magic-module`
-element, as written in the document (PLAN.md 14.11 item 15). Inline R in the YAML title
+element, as written in the document. Inline R in the YAML title
 (``title: "`r params$title`"``) takes the value from `params.yml`. A chunk that calls `stop()`
 makes `quarto render` exit non-zero (check `render_failure_propagates`).
 
@@ -116,20 +117,19 @@ bash containers/magic-r-report/tests/smoke_apptainer.sh [IMAGE_REF]   # host App
 `PASS`/`FAIL` line per check: `path_without_activation`, `libraries_load`, `read_only_non_root`,
 `lock_matches_image`, `quarto_version`, `render_self_contained` (prints which
 `data-magic-warning` form survived), `quarto_route`, `render_failure_propagates`. Test documents:
-`tests/smoke.qmd`, `tests/smoke_fail.qmd`. The library list to extend at the freeze is
-`LIBRARIES` in `tests/checks.sh`.
+`tests/smoke.qmd`, `tests/smoke_fail.qmd`. The library list to extend when a package is
+added is `LIBRARIES` in `tests/checks.sh`.
 
 Measured (final build, 2026-12-08): image 2.24 GB (`docker image ls`).
 
-## Rebuild procedure (task 11, "the freeze")
+## Rebuild procedure (adding a package)
 
 Run from `magic-containers/`, with `IMG=ghcr.io/magic-analytics/magic-r-report:$(cat containers/magic-r-report/VERSION)`
-and a scratch directory `S` under the workspace (for example `S=$WS/.nfx-home/task_11`; never `/tmp`).
+and an existing scratch directory `S` under the workspace (never `/tmp`).
 A tag that has been published is never rebuilt in place: bump `VERSION` first if it was.
 
-1. Collect requests: `missing_packages/task_<NN>.txt` lines whose field 1 is `magic-r-report`
-   (check each file with the `awk` line in `missing_packages/README.md`).
-2. Add each requested spec, pinned (`channel::package=version`), to `environment.yml`.
+1. Choose each package to add, with one exact version from conda-forge or bioconda.
+2. Add each spec, pinned (`channel::package=version`), to `environment.yml`.
 3. Dry-run solve and keep the output (record only; the lock below decides what is installed):
    ```bash
    docker run --rm --network host -v "$PWD/containers/magic-r-report/environment.yml:/tmp/environment.yml:ro" \
@@ -148,10 +148,12 @@ A tag that has been published is never rebuilt in place: bump `VERSION` first if
    comm -13 "$S/old.sorted" "$S/new.sorted"           # the added packages only
    mv containers/magic-r-report/environment.lock.txt.new containers/magic-r-report/environment.lock.txt
    ```
-   If the install fails, or the first `comm` count is not 0, a requested package needs an
-   existing pin to move: stop and ask the user. (Tried on 2026-12-08 on `magic-r-report` with
-   `conda-forge::r-praise=1.0.0`: 0 lines changed, one line added.)
+   If the install fails, or the first `comm` count is not 0, a new package needs an existing
+   pin to move: stop. This procedure only adds packages; it never moves an existing pin.
+   (Tried on 2026-12-08 on `magic-r-report` with `conda-forge::r-praise=1.0.0`: 0 lines
+   changed, one line added.)
 5. Add the new libraries to `LIBRARIES` in `tests/checks.sh`.
 6. Rebuild without cache (host network: the default bridge has no DNS on the workstation):
    `docker build --no-cache --network=host -t "$IMG" containers/magic-r-report/`
-7. Run both smoke tests; all checks must pass. Then re-run the module tests of task 07.
+7. Run both smoke tests; all checks must pass. Then re-run the nf-test suite of the
+   `QUARTO_REPORT` module in `magic-modules`.

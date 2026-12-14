@@ -37,7 +37,7 @@ Direct dependencies (`environment.yml`), with the exact build installed from
 | `procps-ng` | 4.0.6 `h3cf9a74_1` | conda-forge | (`ps`, needed by Nextflow's task wrapper) |
 
 Every R package the module templates load with `library()` or call as `pkg::` is a direct entry
-(audit of task 15; base and recommended R packages excepted). In 1.0.0, `r-cowplot`,
+(checked for 1.0.1; base and recommended R packages excepted). In 1.0.0, `r-cowplot`,
 `r-circlize` and `bioconductor-biocparallel` arrived only as dependencies of other packages
 (`enrichplot`, `ComplexHeatmap`, `fgsea`, ...); 1.0.1 pins them at the versions already locked,
 and the lock file did not change. The STRINGdb package is **not** installed (it contacts
@@ -158,12 +158,12 @@ resolve to the same Ensembl gene and symbol.)
 
 **Custom gene-set tables** (`--pathway_geneset_db`): a directory holding a `genesets.tsv.gz` in
 this format. The `PATHWAY` and `GSVA` modules accept any `db_key` matching `^[a-z0-9_]{1,64}$`
-(PLAN.md 14.11 item 8) and tables with fewer keys; the seven keys above are only the default
+and tables with fewer keys; the seven keys above are only the default
 selection. The helper's `--validate` mode is stricter (it checks tables the helper produced).
 
 ### `msigdb/MANIFEST.json` keys
 
-`msigdb_release` (string, MSigDB `db_version`, here `"2026.1.Hs"`; tasks 05 and 06 record it),
+`msigdb_release` (string, MSigDB `db_version`, here `"2026.1.Hs"`; the `PATHWAY` and `GSVA` modules record it),
 `msigdbr_version`, `babelgene_version`, `source` (`url`, `file`, `md5`, `sha256` of the msigdbr
 data zip), `build_date`, `db_species` (`"HS"`), `db_keys` (the seven keys), `db_key_pattern`,
 `columns`, `stripped_subcollections` (`collection`, `subcollection`, `n_sets` from
@@ -190,7 +190,7 @@ No protein lacked an Ensembl gene, no edge was dropped for an unmapped end or a 
 
 ### `string/MANIFEST.json` keys
 
-`string_version` (string, `"12.0"`; tasks 05 and 06 record it), `score_floor` (400),
+`string_version` (string, `"12.0"`; the `STRING_PPI` module records it), `score_floor` (400),
 `build_date`, `columns`, `taxon_ids` (`human`: `"9606"`, `mouse`: `"10090"`), `species`.
 `species.<human|mouse>` holds `taxon_id`, `files`, `sources` (`url`, `file`, `sha256` of each
 download), `n_proteins`, `n_nodes`, `n_edges`, `n_link_rows`, `n_link_rows_below_floor`,
@@ -273,23 +273,22 @@ bash containers/magic-r-enrich/tests/smoke_apptainer.sh [IMAGE_REF]   # host App
 `string_schema`, `string_helper_toy`, `string_helper_empty_fails`, `helpers_on_path`,
 `genesets_helper_offline_message` (Docker only: the Apptainer run is not cut off from the
 network), `no_raw_downloads_left`, `attribution_present`, `bundled_data_budget`.
-Fixtures: `tests/fixtures/` (see its `README.md`). The library list to extend at the freeze is
-`LIBRARIES` in `tests/checks.sh`.
+Fixtures: `tests/fixtures/` (see its `README.md`). The library list to extend when a package is
+added is `LIBRARIES` in `tests/checks.sh`.
 
 Two checks need the network and are run by hand, not by the smoke scripts:
 `genesets_helper_download` (a networked mouse export must reproduce the bundled
 `msigdb/mouse/genesets.tsv.gz`; passed 2026-12-08, identical sha256 uncompressed and
 compressed) and `lock_extend_procedure` (below).
 
-## Rebuild procedure (task 11, "the freeze")
+## Rebuild procedure (adding a package)
 
 Run from `magic-containers/`, with `IMG=ghcr.io/magic-analytics/magic-r-enrich:$(cat containers/magic-r-enrich/VERSION)`
-and a scratch directory `S` under the workspace (for example `S=$WS/.nfx-home/task_11`; never `/tmp`).
+and an existing scratch directory `S` under the workspace (never `/tmp`).
 A tag that has been published is never rebuilt in place: bump `VERSION` first if it was.
 
-1. Collect requests: `missing_packages/task_<NN>.txt` lines whose field 1 is `magic-r-enrich`
-   (check each file with the `awk` line in `missing_packages/README.md`).
-2. Add each requested spec, pinned (`channel::package=version`), to `environment.yml`.
+1. Choose each package to add, with one exact version from conda-forge or bioconda.
+2. Add each spec, pinned (`channel::package=version`), to `environment.yml`.
 3. Dry-run solve and keep the output (record only; the lock below decides what is installed):
    ```bash
    docker run --rm --network host -v "$PWD/containers/magic-r-enrich/environment.yml:/tmp/environment.yml:ro" \
@@ -308,13 +307,15 @@ A tag that has been published is never rebuilt in place: bump `VERSION` first if
    comm -13 "$S/old.sorted" "$S/new.sorted"           # the added packages only
    mv containers/magic-r-enrich/environment.lock.txt.new containers/magic-r-enrich/environment.lock.txt
    ```
-   If the install fails, or the first `comm` count is not 0, a requested package needs an
-   existing pin to move: stop and ask the user. (Tried on 2026-12-08 on `magic-r-report` with
-   `conda-forge::r-praise=1.0.0`: 0 lines changed, one line added.)
+   If the install fails, or the first `comm` count is not 0, a new package needs an existing
+   pin to move: stop. This procedure only adds packages; it never moves an existing pin.
+   (Tried on 2026-12-08 on `magic-r-report` with `conda-forge::r-praise=1.0.0`: 0 lines
+   changed, one line added.)
 5. Add the new libraries to `LIBRARIES` in `tests/checks.sh`.
 6. Rebuild without cache (host network: the default bridge has no DNS on the workstation):
    `docker build --no-cache --network=host -t "$IMG" containers/magic-r-enrich/`
-7. Run both smoke tests; all checks must pass. Then re-run the module tests of tasks 05 and 06.
+7. Run both smoke tests; all checks must pass. Then re-run the nf-test suites of the
+   modules that use the image (`PATHWAY`, `GSVA`, `WGCNA`, `STRING_PPI` in `magic-modules`).
 
 ## Changes
 
