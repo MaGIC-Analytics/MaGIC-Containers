@@ -62,11 +62,14 @@ jobs:
             find containers -mindepth 2 -maxdepth 2 -name Dockerfile -printf '%h\n' | xargs -r -n1 basename | sort -u
           }
           changed_images() { # changed_images <base> <head>
+            # grep exits 1 when every changed file is filtered out (a documentation-only
+            # change), and a bare test exits 1 for a directory without a Dockerfile; under
+            # "set -eo pipefail" either would fail this step, so neither may be the status.
             git diff --name-only "$1" "$2" -- containers/ \
-              | grep -v '\.md$' \
+              | { grep -v '\.md$' || true; } \
               | awk -F/ 'NF >= 3 { print $2 }' \
               | sort -u \
-              | while read -r d; do [ -f "containers/$d/Dockerfile" ] && echo "$d"; done
+              | while read -r d; do if [ -f "containers/$d/Dockerfile" ]; then echo "$d"; fi; done
           }
           case "$EVENT" in
             workflow_dispatch)
