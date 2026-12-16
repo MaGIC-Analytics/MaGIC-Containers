@@ -1,0 +1,12 @@
+{
+  "hash": "abe88a5ccaefc2e66ae91be8a128260e",
+  "result": {
+    "engine": "jupyter",
+    "markdown": "---\ntitle: \"Frozen Python stage\"\njupyter:\n  kernelspec:\n    display_name: \"MaGIC Python GPU (magic-py-gpu-base)\"\n    language: python\n    name: magic-py-gpu-base\nfig-width: 2\nfig-height: 1.5\nfig-dpi: 48\n---\n\nExecuted once on a Jupyter kernel. The printed marker and the figure exist only in the frozen\nresult.\n\n::: {#python-marker .cell execution_count=1}\n``` {.python .cell-code}\nprint(\"_\".join([\"MaGIC\", \"frozen\", \"python\", str(6 * 7)]))\n```\n\n::: {.cell-output .cell-output-stdout}\n```\nMaGIC_frozen_python_42\n```\n:::\n:::\n\n\n::: {#cell-fig-python .cell execution_count=2}\n``` {.python .cell-code}\nimport matplotlib.pyplot as plt\n\nplt.plot([1, 2, 3, 4, 5], [1, 4, 9, 16, 25], \"o\")\nplt.show()\n```\n\n::: {.cell-output .cell-output-display}\n![Frozen Python figure](stage_python_files/figure-html/fig-python-output-1.png){#fig-python width=97 height=76}\n:::\n:::\n\n\n",
+    "supporting": [
+      "stage_python_files"
+    ],
+    "filters": [],
+    "includes": {}
+  }
+}

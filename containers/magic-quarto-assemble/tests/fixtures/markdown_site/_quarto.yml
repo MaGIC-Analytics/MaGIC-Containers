@@ -1,0 +1,15 @@
+project:
+  type: website
+  render:
+    - index.md
+    - second.md
+website:
+  title: "MaGIC Markdown-site fixture"
+  navbar:
+    left:
+      - href: index.md
+        text: Home
+      - second.md
+format:
+  html:
+    embed-resources: true

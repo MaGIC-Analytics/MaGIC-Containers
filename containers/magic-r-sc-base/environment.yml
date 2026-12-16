@@ -1,0 +1,20 @@
+# magic-r-sc-base: direct dependencies, each pinned. The image installs from environment.lock.txt
+# (the solved, explicit package list), never from this file. Quarto is NOT a conda package here:
+# the Dockerfile installs the standalone Quarto 1.11.9 release (see README.md). No Python
+# interpreter is part of this environment: r-reticulate arrives as an R dependency of anndataR
+# only, and .h5ad files are read and written through anndataR and rhdf5.
+name: magic-r-sc-base
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - conda-forge::r-base=4.5.3
+  - bioconda::bioconductor-anndatar=1.2.3
+  - bioconda::bioconductor-rhdf5=2.56.1
+  - conda-forge::r-irkernel=1.3.2
+  - conda-forge::r-knitr=1.52
+  - conda-forge::r-rmarkdown=2.32
+  - conda-forge::r-ggplot2=4.0.5
+  - conda-forge::r-yaml=2.3.12
+  - conda-forge::r-jsonlite=2.0.0
+  - conda-forge::procps-ng=4.0.8

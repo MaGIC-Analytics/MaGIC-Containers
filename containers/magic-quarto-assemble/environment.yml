@@ -1,0 +1,11 @@
+# magic-quarto-assemble: direct dependencies, each pinned. The image installs from
+# environment.lock.txt (the solved, explicit package list), never from this file. Quarto is NOT a
+# conda package here: the Dockerfile installs the standalone Quarto 1.11.9 release (see README.md).
+# No R, no Python and no Jupyter belong in this environment: the image must not be able to execute
+# a code chunk.
+name: magic-quarto-assemble
+channels:
+  - conda-forge
+dependencies:
+  - conda-forge::procps-ng=4.0.6
+  - conda-forge::jq=1.8.2

@@ -8,7 +8,9 @@
 #   3. run containers/<name>/tests/smoke.sh <image ref> (the only test script CI runs),
 #   4. on pushes to main and manual runs only, push the image that was tested (no rebuild) and
 #      write its digest to the job summary. Pull requests never push.
-# The Apptainer smoke tests are a local check (see each image README) and are not run here.
+# The build job runs on the runner label mapped to the image in its runs-on expression
+# (ubuntu-24.04 unless listed there). The Apptainer smoke tests are a local check (see each
+# image README) and are not run here.
 
 name: build-images
 
@@ -104,7 +106,12 @@ jobs:
     name: Build ${{ matrix.image }}
     needs: detect
     if: needs.detect.outputs.images != '[]'
-    runs-on: ubuntu-24.04
+    # Runner label per image directory name; an image that is not listed builds on
+    # ubuntu-24.04. A larger runner is only needed by an image whose build (the build cache and
+    # the loaded image side by side) does not fit the standard runner's disk.
+    runs-on: >-
+      ${{ fromJSON('{"magic-py-gpu-base": "ubuntu-24.04"}')[matrix.image]
+      || 'ubuntu-24.04' }}
     strategy:
       fail-fast: false
       matrix:
@@ -115,7 +122,9 @@ jobs:
 
       - name: Free runner disk space
         run: |
+          df -h /
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
           df -h /
 
       - name: Image reference
@@ -160,8 +169,15 @@ jobs:
             exit 1
           fi
 
+      # The docker driver builds straight into the runner's Docker image store, so the build
+      # cache and the loaded image share their layers. The default docker-container driver
+      # keeps a second copy in its own cache and exports the image on load, which needs about
+      # three times the image size on disk. This driver has no cache export: do not add
+      # cache-from or cache-to with type=gha to the build step.
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver: docker
 
       - name: Build and load
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0

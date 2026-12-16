@@ -1,0 +1,6 @@
+---
+title: "Frozen-site fixture"
+---
+
+Overview page with no code. The two stage pages were executed once, elsewhere, and their results
+are stored under `_freeze/`. Assembling this site needs no R and no Python.

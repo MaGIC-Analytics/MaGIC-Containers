@@ -1,0 +1,17 @@
+{
+  "hash": "c8061b286babb59e80deeb6a47a033a5",
+  "result": {
+    "engine": "knitr",
+    "markdown": "---\ntitle: \"Frozen knitr stage\"\nengine: knitr\njupyter:\n  kernelspec:\n    display_name: \"MaGIC R (magic-r-sc-base)\"\n    language: R\n    name: magic-r-sc-base\nfig-width: 2\nfig-height: 1.5\nfig-dpi: 48\n---\n\nExecuted once with knitr. The printed marker and the figure exist only in the frozen result.\n\n\n::: {.cell}\n\n```{.r .cell-code}\ncat(paste(\"MaGIC\", \"frozen\", \"knitr\", 6 * 7, sep = \"_\"), \"\\n\")\n```\n\n::: {.cell-output .cell-output-stdout}\n\n```\nMaGIC_frozen_knitr_42 \n```\n\n\n:::\n:::\n\n\n\n::: {.cell}\n\n```{.r .cell-code}\npar(mar = c(2, 2, 0.5, 0.5))\nplot(1:5, (1:5)^2, pch = 19)\n```\n\n::: {.cell-output-display}\n![Frozen knitr figure](stage_knitr_files/figure-html/fig-knitr-1.png){#fig-knitr width=96}\n:::\n:::\n\n",
+    "supporting": [
+      "stage_knitr_files"
+    ],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

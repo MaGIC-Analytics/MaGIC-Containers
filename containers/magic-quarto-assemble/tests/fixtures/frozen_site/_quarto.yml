@@ -1,0 +1,20 @@
+project:
+  type: website
+  render:
+    - index.qmd
+    - stage_knitr.qmd
+    - stage_python.qmd
+execute:
+  freeze: true
+website:
+  title: "MaGIC frozen-site fixture"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Overview
+      - stage_knitr.qmd
+      - stage_python.qmd
+format:
+  html:
+    embed-resources: true
+    code-fold: true

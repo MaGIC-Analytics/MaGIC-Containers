@@ -1,0 +1,48 @@
+---
+title: "MaGIC Python GPU smoke test"
+jupyter:
+  kernelspec:
+    display_name: "MaGIC Python GPU"
+    language: python
+    name: magic-py-gpu-base
+format:
+  html:
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+---
+
+<!--
+Smoke-test document for magic-py-gpu-base (tests/checks.sh, check quarto_render_python).
+The front matter names the image's kernel with a full kernelspec block, so Quarto's Jupyter
+engine starts that kernel. The page must come out as one self-contained HTML file with the
+figure embedded.
+-->
+
+```{python}
+#| label: environment
+import sys
+
+import anndata
+import numpy as np
+import torch
+
+print("MAGIC-PY-EXECUTABLE:", sys.executable)
+print("MAGIC-PY-VERSIONS:", f"python {sys.version.split()[0]}", f"anndata {anndata.__version__}",
+      f"torch {torch.__version__}")
+print("MAGIC-PY-SUM:", int(np.arange(10).sum()))
+```
+
+```{python}
+#| label: fig-probe
+#| fig-cap: "MAGIC-FIGURE-CAPTION"
+import matplotlib.pyplot as plt
+
+x = np.linspace(0, 1, 50)
+fig, ax = plt.subplots(figsize=(4, 3))
+ax.plot(x, x ** 2, label="probe")
+ax.set_title("Probe plot")
+ax.legend()
+plt.show()
+```

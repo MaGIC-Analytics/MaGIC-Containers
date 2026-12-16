@@ -1,0 +1,108 @@
+{
+  "anndata_version": "0.14.0",
+  "n_obs": 20,
+  "n_vars": 10,
+  "obs_names_first": "PRJ042_S01_C01",
+  "var_names_last": "GENE10",
+  "obs_cell_type": [
+    "Tcell",
+    "Bcell",
+    "Myeloid",
+    "Tcell",
+    "Bcell",
+    "Myeloid",
+    "Tcell",
+    "Bcell",
+    "Myeloid",
+    "Tcell",
+    "Bcell",
+    "Myeloid",
+    "Tcell",
+    "Bcell",
+    "Myeloid",
+    "Tcell",
+    "Bcell",
+    "Myeloid",
+    "Tcell",
+    "Bcell"
+  ],
+  "obs_cell_type_levels": [
+    "Bcell",
+    "Myeloid",
+    "Tcell"
+  ],
+  "obs_n_counts": [
+    18,
+    10,
+    9,
+    5,
+    6,
+    13,
+    9,
+    11,
+    13,
+    10,
+    9,
+    10,
+    10,
+    3,
+    6,
+    12,
+    11,
+    14,
+    7,
+    18
+  ],
+  "var_gene_symbol": [
+    "Sym1",
+    "Sym2",
+    "Sym3",
+    "Sym4",
+    "Sym5",
+    "Sym6",
+    "Sym7",
+    "Sym8",
+    "Sym9",
+    "Sym10"
+  ],
+  "X_nnz": 127,
+  "X_sum": 204.0,
+  "X_cells": [
+    {
+      "row": 1,
+      "col": 1,
+      "value": 1.0
+    },
+    {
+      "row": 2,
+      "col": 3,
+      "value": 1.0
+    },
+    {
+      "row": 10,
+      "col": 10,
+      "value": 3.0
+    },
+    {
+      "row": 20,
+      "col": 4,
+      "value": 3.0
+    },
+    {
+      "row": 1,
+      "col": 6,
+      "value": 0.0
+    },
+    {
+      "row": 2,
+      "col": 1,
+      "value": 0.0
+    }
+  ],
+  "obsm_X_umap_dim": [
+    20,
+    2
+  ],
+  "obsm_X_umap_1_1": -2.310103436632644,
+  "obsm_X_umap_20_2": 0.39282746825991893
+}

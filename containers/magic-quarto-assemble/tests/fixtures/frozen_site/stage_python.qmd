@@ -1,0 +1,28 @@
+---
+title: "Frozen Python stage"
+jupyter:
+  kernelspec:
+    display_name: "MaGIC Python GPU (magic-py-gpu-base)"
+    language: python
+    name: magic-py-gpu-base
+fig-width: 2
+fig-height: 1.5
+fig-dpi: 48
+---
+
+Executed once on a Jupyter kernel. The printed marker and the figure exist only in the frozen
+result.
+
+```{python}
+#| label: python-marker
+print("_".join(["MaGIC", "frozen", "python", str(6 * 7)]))
+```
+
+```{python}
+#| label: fig-python
+#| fig-cap: "Frozen Python figure"
+import matplotlib.pyplot as plt
+
+plt.plot([1, 2, 3, 4, 5], [1, 4, 9, 16, 25], "o")
+plt.show()
+```

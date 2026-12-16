@@ -1,0 +1,26 @@
+---
+title: "Frozen knitr stage"
+engine: knitr
+jupyter:
+  kernelspec:
+    display_name: "MaGIC R (magic-r-sc-base)"
+    language: R
+    name: magic-r-sc-base
+fig-width: 2
+fig-height: 1.5
+fig-dpi: 48
+---
+
+Executed once with knitr. The printed marker and the figure exist only in the frozen result.
+
+```{r}
+#| label: knitr-marker
+cat(paste("MaGIC", "frozen", "knitr", 6 * 7, sep = "_"), "\n")
+```
+
+```{r}
+#| label: fig-knitr
+#| fig-cap: "Frozen knitr figure"
+par(mar = c(2, 2, 0.5, 0.5))
+plot(1:5, (1:5)^2, pch = 19)
+```
