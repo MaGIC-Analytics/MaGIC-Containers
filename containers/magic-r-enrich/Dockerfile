@@ -1,8 +1,14 @@
 # magic-r-enrich: R 4.5 / Bioconductor 3.22 for PATHWAY, GSVA, WGCNA and STRING_PPI, with the
-# bundled MSigDB gene-set tables and STRING v12.0 tables under /opt/magic/data (MAGIC_DATA_DIR).
+# bundled MSigDB gene-set tables and STRING v12.0 tables under /opt/magic/data (MAGIC_DATA_DIR),
+# and the notebook tier of those steps: IRkernel, knitr, rmarkdown, the plotly and DT htmlwidgets
+# and standalone Quarto 1.11.9.
 #
 # Packages come from environment.lock.txt (explicit list: URL and md5 of every package), so the
 # build runs no solver and CI publishes exactly the package set that was tested.
+# Quarto is the standalone release (pinned by sha256), not the conda package; it finds its
+# bundled tools from its own location, so no QUARTO_* variable is set. The image registers no
+# kernelspec of its own and has no jupyter command: IRkernel is started directly from a
+# connection file (R --slave -e "IRkernel::main()" --args <connection file>).
 # The bundled tables are built in the separate `data` stage; only /opt/magic/data is copied into
 # the final image, so the raw STRING downloads and the msigdbr cache (which still holds the
 # stripped KEGG_LEGACY and BioCarta sets) are in no layer of the published image.
@@ -12,14 +18,30 @@
 #   docker build --network=host -t ghcr.io/magic-analytics/magic-r-enrich:$(cat VERSION) .
 
 # ---------------------------------------------------------------------------------------------
+# Stage quarto: unpack the pinned standalone release (the tarball stays in this stage only).
+# ---------------------------------------------------------------------------------------------
+FROM mambaorg/micromamba:2.10.0-debian13-slim@sha256:e1476182cd40eb1f7c0cfae4adec9bfd78f3d7f05c61368306abfdc8939c1198 AS quarto
+
+USER root
+ADD --checksum=sha256:9d037baa3b38ffac7217edca1d2e53760b0fab4d5749220740a32056e03a1530 \
+    https://github.com/quarto-dev/quarto-cli/releases/download/v1.11.9/quarto-1.11.9-linux-amd64.tar.gz \
+    /build/quarto.tar.gz
+RUN set -eu; \
+    mkdir -p /opt/quarto; \
+    tar -xzf /build/quarto.tar.gz -C /opt/quarto --strip-components=1 --no-same-owner; \
+    test -x /opt/quarto/bin/quarto; \
+    chown -R root:root /opt/quarto; \
+    chmod -R a+rX,go-w /opt/quarto
+
+# ---------------------------------------------------------------------------------------------
 # Stage env: packages from the lock file, the two export helpers on PATH.
 # ---------------------------------------------------------------------------------------------
 FROM mambaorg/micromamba:2.10.0-debian13-slim@sha256:e1476182cd40eb1f7c0cfae4adec9bfd78f3d7f05c61368306abfdc8939c1198 AS env
 
 LABEL org.opencontainers.image.source="https://github.com/MaGIC-Analytics/MaGIC-Containers" \
       org.opencontainers.image.title="magic-r-enrich" \
-      org.opencontainers.image.version="1.0.1" \
-      org.opencontainers.image.description="R 4.5 / Bioconductor 3.22: fgsea, clusterProfiler, enrichplot, GSVA, WGCNA, igraph, ggraph; bundled MSigDB 2026.1 gene sets and STRING v12.0 tables"
+      org.opencontainers.image.version="1.0.2" \
+      org.opencontainers.image.description="MaGIC R 4.5 / Bioconductor 3.22 enrichment: fgsea, clusterProfiler, enrichplot, GSVA, WGCNA, igraph, ggraph; bundled MSigDB 2026.1 gene sets and STRING v12.0 tables; notebook tier with IRkernel, knitr, rmarkdown, plotly, DT and standalone Quarto 1.11.9"
 
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -48,7 +70,7 @@ COPY --chown=root:root --chmod=0755 bin/magic-export-genesets.R bin/magic-export
 # parallelism is only what the module asks for (forked workers, nThreads) and multi-process
 # R tasks do not oversubscribe shared nodes. How a host value interacts with them under
 # Apptainer: README.md, "Environment contract".
-ENV PATH=/opt/magic/bin:/opt/conda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+ENV PATH=/opt/quarto/bin:/opt/magic/bin:/opt/conda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
     TZ=Etc/UTC \
@@ -121,11 +143,12 @@ COPY --chown=root:root --chmod=0644 ATTRIBUTION.md /opt/magic/data/ATTRIBUTION.m
 RUN chown -R root:root /opt/magic/data && chmod -R a+rX,go-w /opt/magic/data
 
 # ---------------------------------------------------------------------------------------------
-# Final image: env plus /opt/magic/data only.
+# Final image: env plus /opt/magic/data and /opt/quarto only.
 # ---------------------------------------------------------------------------------------------
 FROM env
 
 COPY --from=data /opt/magic/data /opt/magic/data
+COPY --from=quarto /opt/quarto /opt/quarto
 
 USER mambauser
 WORKDIR /tmp

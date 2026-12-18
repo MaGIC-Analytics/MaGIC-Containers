@@ -13,12 +13,11 @@ suppressPackageStartupMessages({
 invisible(Sys.setlocale("LC_COLLATE", "C"))  # comparisons and sorting in C-locale order
 
 # ---------------------------------------------------------------------------------------------
-# Constants (the db_key rule of PLAN.md 6.8 / 14.3 / 14.10 item 7)
+# Constants (the db_key rule)
 # ---------------------------------------------------------------------------------------------
 
 # Subcollections stripped from every export because MSigDB distributes them under further
-# restrictions (licence decision taken with the user, PLAN.md 14.10 item 7). A later licence
-# decision is a one-line change here.
+# restrictions. A later licence decision is a one-line change here.
 DROPPED_SUBCOLLECTIONS <- c("C2" = "CP:KEGG_LEGACY", "C2" = "CP:BIOCARTA")
 
 # The seven bundled keys, in their documented order.

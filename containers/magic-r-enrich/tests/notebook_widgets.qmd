@@ -1,0 +1,47 @@
+---
+title: Widget stage
+engine: knitr
+jupyter:
+  jupytext:
+    text_representation:
+      extension: .qmd
+      format_name: quarto
+  kernelspec:
+    display_name: MaGIC R enrichment (magic-r-enrich)
+    language: R
+    name: magic-r-enrich
+---
+
+This stage reads its parameters file, builds a table of synthetic genes and shows it as an
+interactive plotly figure and an interactive DT table.
+
+```{r}
+#| label: load
+p <- yaml::read_yaml("notebook_widgets.params.yml")
+set.seed(p$seed)
+genes <- data.frame(
+  gene = sprintf("GENE%04d", seq_len(p$n_genes)),
+  log2fc = round(stats::rnorm(p$n_genes), 3),
+  padj = signif(stats::runif(p$n_genes), 3)
+)
+cat("MAGIC-WIDGETS-GENES", nrow(genes), "\n")
+```
+
+```{r}
+#| label: volcano
+plotly::plot_ly(genes, x = ~log2fc, y = ~-log10(padj), text = ~gene,
+                type = "scatter", mode = "markers")
+```
+
+```{r}
+#| label: genes-table
+DT::datatable(genes, rownames = FALSE, filter = "top", options = list(pageLength = 10))
+```
+
+## Extend this analysis
+
+Edit the cell below or add cells after it; they run on the same kernel.
+
+```{r}
+summary(genes)
+```

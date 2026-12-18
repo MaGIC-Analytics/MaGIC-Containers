@@ -15,8 +15,8 @@ under Docker and under Apptainer: read-only, under any uid, with every tool on `
 | [`magic-py-gpu-base`](containers/magic-py-gpu-base/README.md) | `1.0.0` | Python 3.13 with CuPy 14.2 and PyTorch 2.14 on the CUDA 12.9 runtime, AnnData 0.14, pandas, SciPy, Matplotlib, ipykernel | Python GPU tier: notebook kernel `magic-py-gpu-base`; the GPU step and its stage render in the verification workflow of MaGIC-Workbench | 11.2 GB | 1.11.9 | yes: kernelspec `magic-py-gpu-base` registered in the image | yes: CUDA 12.9 runtime, NVIDIA driver 575.57.08 or newer on the host |
 | [`magic-r-sc-base`](containers/magic-r-sc-base/README.md) | `1.0.0` | R 4.5.3 with anndataR 1.2.3 and rhdf5 (native `.h5ad`), IRkernel 1.3.2, knitr, rmarkdown, ggplot2, yaml, jsonlite; no Python | R single-cell tier: notebook kernel `magic-r-sc-base`; the R step and its stage render in the verification workflow; default container of `QUARTO_STAGE` | 2.24 GB | 1.11.9 | yes: IRkernel (the kernelspec is deployed on the host) | no |
 | [`magic-quarto-assemble`](containers/magic-quarto-assemble/README.md) | `1.0.0` | Quarto, `jq`, `procps-ng`; deliberately no R, no Python, no Jupyter | `QUARTO_ASSEMBLE` (report assembly from frozen stage results); `magic-render --assemble` | 548 MB | 1.11.9 | no | no |
-| [`magic-r-de`](containers/magic-r-de/README.md) | `1.0.1` | R 4.5.3 / Bioconductor 3.22: tximport, DESeq2, apeglm, ashr, limma, ComplexHeatmap and plotting packages | `TXIMPORT`, `DESEQ2`, `DE_PLOTS` (magic-rnaseq) | 1.85 GB | no | no | no |
-| [`magic-r-enrich`](containers/magic-r-enrich/README.md) | `1.0.1` | R 4.5.3 / Bioconductor 3.22: fgsea, clusterProfiler, enrichplot, GSVA, WGCNA, igraph, ggraph; bundled MSigDB 2026.1 and STRING v12.0 tables | `PATHWAY`, `GSVA`, `WGCNA`, `STRING_PPI` (magic-rnaseq) | 2.95 GB | no | no | no |
+| [`magic-r-de`](containers/magic-r-de/README.md) | `1.0.2` | R 4.5.3 / Bioconductor 3.22: tximport, DESeq2, apeglm, ashr, limma, ComplexHeatmap and plotting packages; IRkernel 1.3.2, knitr, rmarkdown, plotly, DT; no Python | `TXIMPORT`, `DESEQ2`, `DE_PLOTS` (magic-rnaseq) and their stage notebooks; notebook kernel `magic-r-de` | 2.52 GB | 1.11.9 | yes: IRkernel (the kernelspec is deployed on the host) | no |
+| [`magic-r-enrich`](containers/magic-r-enrich/README.md) | `1.0.2` | R 4.5.3 / Bioconductor 3.22: fgsea, clusterProfiler, enrichplot, GSVA, WGCNA, igraph, ggraph; bundled MSigDB 2026.1 and STRING v12.0 tables; IRkernel 1.3.2, knitr, rmarkdown, plotly, DT | `PATHWAY`, `GSVA`, `WGCNA`, `STRING_PPI` (magic-rnaseq) and their stage notebooks; notebook kernel `magic-r-enrich` | 3.40 GB | 1.11.9 | yes: IRkernel (the kernelspec is deployed on the host) | no |
 | [`magic-r-report`](containers/magic-r-report/README.md) | `1.0.0` | Quarto with R 4.5.3, knitr, rmarkdown, DT, plotly | `QUARTO_REPORT` (the magic-rnaseq report) | 2.24 GB | 1.11.9 | no | no |
 
 Sizes are the uncompressed image as `docker image ls` reports it. Quarto is always the
@@ -75,11 +75,12 @@ run both smoke scripts.
 
 A *tier image* is an image that serves two roles from one file: a pipeline task runs in it, and
 the Jupyter kernel of the same name runs in it when an analyst reopens that task's stage
-notebook. `magic-py-gpu-base` and `magic-r-sc-base` are tier images; `magic-quarto-assemble`
-builds the report from the frozen notebook results and runs no code. A tier image therefore
-carries, besides its analysis packages, a kernel (ipykernel or IRkernel), the notebook engine
-(Jupyter or knitr), and Quarto in `/opt/quarto`, and its smoke tests prove that a kernel starts
-and that a stage notebook renders into a freeze entry.
+notebook. `magic-py-gpu-base`, `magic-r-sc-base`, `magic-r-de` and `magic-r-enrich` (from
+1.0.2) are tier images; `magic-quarto-assemble` builds the report from the frozen notebook
+results and runs no code. A tier image therefore carries, besides its analysis packages, a
+kernel (ipykernel or IRkernel), the notebook engine (Jupyter or knitr), and Quarto in
+`/opt/quarto`, and its smoke tests prove that a kernel starts and that a stage notebook renders
+into a freeze entry.
 
 A pipeline release pins its tier images, with their versions, in `assets/magic_kernels.json`.
 The tools in [MaGIC-Workbench](https://github.com/MaGIC-Analytics/MaGIC-Workbench) deploy those
@@ -110,70 +111,53 @@ The four `pip install` options and `pip check` exist in the pip of `magic-py-gpu
 (pip 26.3.1, part of its conda lock); with any `--hash` line in a requirements file, pip
 requires hashes for every requirement. The R images have no pip and need none.
 
-## Interactive notebooks for the RNA-seq images: the 1.0.2 path
+## The RNA-seq images as tier images (1.0.2)
 
-**This is a plan. Nothing of it is built.** `magic-r-de` and `magic-r-enrich` stay at 1.0.1, as
-magic-rnaseq pins them. A 1.0.2 of each would make it a tier image, so that magic-rnaseq can
-render stage notebooks in the image of the step they follow and an analyst can reopen them on a
-kernel of that image. The reference is `magic-r-sc-base`. Compared from the three images' locks
-and Dockerfiles:
+`magic-r-de` and `magic-r-enrich` 1.0.2 are tier images, built on the pattern of
+`magic-r-sc-base`: magic-rnaseq can render the stage notebook of each differential-analysis
+step in the image of that step, and an analyst can reopen it on a kernel of that image. Each
+holds, besides its 1.0.1 analysis packages:
 
-### `magic-r-de`
+- IRkernel 1.3.2, knitr 1.52, rmarkdown 2.32 and yaml 2.3.12 (the kernel and the notebook engine);
+- the htmlwidgets of an interactive page: plotly 4.12.1, DT 0.34.0, htmltools 0.5.9;
+- the standalone Quarto 1.11.9 in `/opt/quarto` (the build stage of `magic-r-sc-base`, same
+  tarball and sha256), first on `PATH` (in `magic-r-enrich` before `/opt/magic/bin`).
 
-| Needed for a tier image | Present in 1.0.1 | To add in 1.0.2 |
-|---|---|---|
-| IRkernel | no | `conda-forge::r-irkernel=1.3.2` |
-| a kernelspec under the tier's `kernel_name` | no, and none is needed in the image: as for `magic-r-sc-base`, `magic-deploy-kernels` writes it on the host from the pipeline's `magic_kernels.json` | nothing |
-| knitr | no | `conda-forge::r-knitr=1.52` |
-| rmarkdown | no | `conda-forge::r-rmarkdown=2.32` |
-| yaml | no | `conda-forge::r-yaml=2.3.12` |
-| jsonlite | yes, 2.0.0, a direct pin | nothing |
-| Quarto in `/opt/quarto` | no | the pinned standalone Quarto 1.11.9 build stage of `magic-r-sc-base`, and `/opt/quarto/bin` first on `PATH` |
-| `R_LIBS_USER` naming a folder that does not exist | yes (`/opt/magic/nonexistent/R_LIBS_USER`); kernels pass `R_LIBS_USER=/.Rlibs` themselves | nothing |
-| smoke checks: a kernel starts, a stage renders frozen | no | `irkernel_starts`, `quarto_version`, `quarto_render_r` and `freeze_written` as in `magic-r-sc-base`; IRkernel, knitr, rmarkdown and yaml in `LIBRARIES` |
+No kernelspec is registered in either image: as for `magic-r-sc-base`, `magic-deploy-kernels`
+writes it on the host from the pipeline's `magic_kernels.json`. `R_LIBS_USER` and the rest of
+the environment contract are those of 1.0.1. `magic-r-enrich` also holds Python 3.15.2, a
+dependency of `bioconductor-data-packages`; a knitr notebook never uses it, so the `no_python`
+check applies to `magic-r-de` only.
 
-### `magic-r-enrich`
+**The results of 1.0.1 are kept.** The explicit lock of each image extends the 1.0.1 lock:
 
-| Needed for a tier image | Present in 1.0.1 | To add in 1.0.2 |
-|---|---|---|
-| IRkernel | no | `conda-forge::r-irkernel=1.3.2` |
-| a kernelspec under the tier's `kernel_name` | no, none needed in the image (as above) | nothing |
-| knitr | yes, 1.52, as a dependency | a direct pin `conda-forge::r-knitr=1.52` (the locked version) |
-| rmarkdown | yes, 2.32, as a dependency | a direct pin `conda-forge::r-rmarkdown=2.32` |
-| yaml | yes, 2.3.12, as a dependency | a direct pin `conda-forge::r-yaml=2.3.12` |
-| jsonlite | yes, 2.0.0, a direct pin | nothing |
-| Quarto in `/opt/quarto` | no | the Quarto build stage, `/opt/quarto/bin` first on `PATH` (before `/opt/magic/bin`) |
-| `R_LIBS_USER` naming a folder that does not exist | yes (`/opt/magic/nonexistent/R_LIBS_USER`) | nothing |
-| smoke checks: a kernel starts, a stage renders frozen | no | as for `magic-r-de` |
+| Image | Lock lines of 1.0.1 changed | Packages added | Packages |
+|---|---|---|---|
+| `magic-r-enrich` | none | 11 | 416 |
+| `magic-r-de` | six system libraries: `openssl` 4.1.1 to 3.6.5, `libcurl` and `curl` 8.23.0 to 8.24.0, new builds of `krb5`, `libnghttp2` and `libssh2` | 42 | 249 |
 
-`magic-r-enrich` also holds Python 3.15.2 (`/opt/conda/bin/python3`), a dependency of
-`bioconductor-data-packages` through `yq`. A knitr notebook (`engine: knitr`) does not use it,
-but the `no_python` check of `magic-r-sc-base` does not apply to this image, and the
-`versions.yml` of a `QUARTO_STAGE` task in it would list that Python with empty `ipykernel` and
-`nbclient` entries.
+Every conda-forge build of `r-plotly` needs `r-httr` and `r-openssl`, and `r-openssl` needs
+`openssl` below 4; that is the only reason any 1.0.1 line of `magic-r-de` moved. In both images
+every R and Bioconductor package and every numerical library (OpenBLAS, LAPACK, `libgfortran`,
+`libgomp`) is the 1.0.1 build, byte for byte in the lock. The nf-test suites of the seven
+analysis modules pass on the 1.0.2 tags with every snapshot unchanged.
 
-**Dry-run solve.** Each image's 1.0.1 lock, every package pinned to its exact build, plus the
-specs above, solved with `micromamba create --dry-run --strict-channel-priority` in a throwaway
-container of `mambaorg/micromamba:2.10.0-debian13-slim` (channel data only, nothing installed):
-both solve with every locked package unchanged. `magic-r-de` gains 24 packages (IRkernel,
-knitr, rmarkdown and yaml with their dependencies, among them `r-pbdzmq` 0.3_14, `zeromq` 4.3.5
-and `pandoc` 3.15); `magic-r-enrich` gains 7 (`r-irkernel` 1.3.2, `r-irdisplay`, `r-repr`,
-`r-uuid`, `r-pbdzmq`, `zeromq`, `libsodium`). No lock was written; the 1.0.2 lock comes from the
-rebuild procedure of each README. Quarto adds about 420 MB, its size in the other images.
+Besides the checks of 1.0.1, each image's smoke test proves `quarto_version`,
+`irkernel_starts`, `quarto_render_r`, `freeze_written` and `widgets_freeze` (a knitr stage
+notebook with one plotly figure and one DT table freezes its widget libraries into
+`_freeze/<stage>/libs/` and loads nothing from the network).
 
-**Release order.**
+**Order in which the tags may be named.**
 
-1. In each image folder: `VERSION` and the Dockerfile label to `1.0.2`; the specs in
-   `environment.yml`; the lock extended with the rebuild procedure (no existing line may
-   change, so the RNA-seq results stay those of 1.0.1); the Quarto stage and `PATH` in the
-   Dockerfile; the checks in `tests/checks.sh`; the README.
-2. Both smoke scripts pass locally, also on the Apptainer side; push; CI builds, tests and
-   publishes `1.0.2` (the packages exist, so nothing has to be made public).
-3. Only then the modules that use each image move to `1.0.2` together (`TXIMPORT`, `DESEQ2`,
-   `DE_PLOTS`; `PATHWAY`, `GSVA`, `WGCNA`, `STRING_PPI`) with their tests, and a magic-rnaseq
-   release pins `1.0.2` in its modules, in its stage aliases' `container` lines and in its
-   `assets/magic_kernels.json`, checked by the parity checker. A pipeline release never names an
-   image version that is not published.
+1. The two image folders hold 1.0.2 and pass both smoke scripts locally, Docker and Apptainer.
+   A push to `main` lets CI build, test and publish `magic-r-de:1.0.2` and
+   `magic-r-enrich:1.0.2` (the GHCR packages exist, so nothing has to be made public). Until
+   then nothing names 1.0.2, and 1.0.1 stays published and unchanged.
+2. Then the modules that use each image move to `1.0.2` together (`TXIMPORT`, `DESEQ2`,
+   `DE_PLOTS`; `PATHWAY`, `GSVA`, `WGCNA`, `STRING_PPI`), with their tests.
+3. Then a magic-rnaseq release pins `1.0.2` in its modules, in its stage aliases' `container`
+   lines and in its `assets/magic_kernels.json`, checked by the parity checker. A pipeline
+   release never names an image version that is not published.
 
 ## License
 

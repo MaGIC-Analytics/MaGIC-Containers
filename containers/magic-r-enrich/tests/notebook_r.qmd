@@ -1,0 +1,44 @@
+---
+title: R enrichment stage
+engine: knitr
+jupyter:
+  jupytext:
+    text_representation:
+      extension: .qmd
+      format_name: quarto
+  kernelspec:
+    display_name: MaGIC R enrichment (magic-r-enrich)
+    language: R
+    name: magic-r-enrich
+---
+
+This stage reads its parameters file, runs fgsea on a simulated gene ranking and draws the
+enrichment curve of one gene set.
+
+```{r}
+#| label: load
+p <- yaml::read_yaml("notebook_r.params.yml")
+suppressPackageStartupMessages({ library(fgsea); library(BiocParallel) })
+set.seed(p$seed)
+genes <- paste0("G", seq_len(p$n_genes))
+ranks <- setNames(sort(stats::rnorm(p$n_genes), decreasing = TRUE), genes)
+sets <- list(top = genes[1:40], bottom = genes[(p$n_genes - 39):p$n_genes], random = sample(genes, 50))
+res <- fgsea(sets, ranks, minSize = 10, maxSize = 500, BPPARAM = SerialParam())
+cat("MAGIC-NOTEBOOK-PATHWAYS", nrow(res), "\n")
+```
+
+```{r}
+#| label: fig-enrichment
+#| fig-cap: Running enrichment score of the gene set top
+#| fig-height: 4
+#| fig-width: 6
+plotEnrichment(sets$top, ranks)
+```
+
+## Extend this analysis
+
+Edit the cell below or add cells after it; they run on the same kernel.
+
+```{r}
+res[order(res$padj), c("pathway", "NES", "padj")]
+```

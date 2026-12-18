@@ -1,7 +1,7 @@
-# Attribution and licences of the bundled data (magic-r-enrich 1.0.1)
+# Attribution and licences of the bundled data (magic-r-enrich 1.0.2)
 
 This file is installed as `/opt/magic/data/ATTRIBUTION.md` in the image
-`ghcr.io/magic-analytics/magic-r-enrich:1.0.1`. It covers the tables under `/opt/magic/data/`:
+`ghcr.io/magic-analytics/magic-r-enrich:1.0.2`. It covers the tables under `/opt/magic/data/`:
 
 ```text
 msigdb/human/genesets.tsv.gz   msigdb/mouse/genesets.tsv.gz   msigdb/MANIFEST.json

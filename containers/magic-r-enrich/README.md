@@ -1,8 +1,11 @@
 # magic-r-enrich
 
 R 4.5 / Bioconductor 3.22 image for the magic modules `PATHWAY`, `GSVA`, `WGCNA` and
-`STRING_PPI`, with bundled MSigDB 2026.1 gene-set tables and STRING v12.0 tables.
-Image: `ghcr.io/magic-analytics/magic-r-enrich:1.0.1` (tag = `VERSION`; changes at the end).
+`STRING_PPI`, with bundled MSigDB 2026.1 gene-set tables and STRING v12.0 tables, and a tier
+image of the MaGIC notebook tier: the stage notebooks of those steps render in it (knitr
+engine, standalone Quarto 1.11.9, plotly and DT htmlwidgets), and the Jupyter kernel of the same
+name (IRkernel) runs in it when an analyst reopens them.
+Image: `ghcr.io/magic-analytics/magic-r-enrich:1.0.2` (tag = `VERSION`; changes at the end).
 The image holds packages and bundled data only; the analysis scripts live in `magic-modules`.
 The two helper scripts in `bin/` are data-build tools. Licences and attribution: `ATTRIBUTION.md` (also at
 `/opt/magic/data/ATTRIBUTION.md`).
@@ -10,7 +13,7 @@ The two helper scripts in `bin/` are data-build tools. Licences and attribution:
 ## Packages
 
 Direct dependencies (`environment.yml`), with the exact build installed from
-`environment.lock.txt` (405 packages in total, every one pinned by URL and md5):
+`environment.lock.txt` (416 packages in total, every one pinned by URL and md5):
 
 | conda package | version and build | channel | R library |
 |---|---|---|---|
@@ -35,6 +38,15 @@ Direct dependencies (`environment.yml`), with the exact build installed from
 | `r-msigdbr` | 26.1.1 `r45hacb3a79_0` | conda-forge | msigdbr (gene-set export only) |
 | `r-babelgene` | 22.9 `r45hc72bb7e_4` | conda-forge | babelgene (ortholog table of the mouse rule) |
 | `procps-ng` | 4.0.6 `h3cf9a74_1` | conda-forge | (`ps`, needed by Nextflow's task wrapper) |
+| `r-irkernel` | 1.3.2 `r45h785f33e_3` | conda-forge | IRkernel (the Jupyter kernel) |
+| `r-knitr` | 1.52 `r45hacb3a79_0` | conda-forge | knitr (the notebook engine) |
+| `r-rmarkdown` | 2.32 `r45hacb3a79_0` | conda-forge | rmarkdown |
+| `r-yaml` | 2.3.12 `r45h54b55ab_0` | conda-forge | yaml (a stage notebook reads its parameters file) |
+| `r-htmltools` | 0.5.9 `r45h3697838_0` | conda-forge | htmltools |
+| `r-base64enc` | 0.1_6 `r45h54b55ab_0` | conda-forge | base64enc |
+| `r-viridislite` | 0.4.3 `r45hc72bb7e_0` | conda-forge | viridisLite |
+| `r-dt` | 0.34.0 `r45hc72bb7e_1` | conda-forge | DT (interactive tables) |
+| `r-plotly` | 4.12.1 `r45hc72bb7e_0` | conda-forge | plotly (interactive figures) |
 
 Every R package the module templates load with `library()` or call as `pkg::` is a direct entry
 (checked for 1.0.1; base and recommended R packages excepted). In 1.0.0, `r-cowplot`,
@@ -43,15 +55,57 @@ Every R package the module templates load with `library()` or call as `pkg::` is
 and the lock file did not change. The STRINGdb package is **not** installed (it contacts
 string-db.org on every load); a test asserts its absence.
 
+In 1.0.2, `r-knitr`, `r-rmarkdown`, `r-yaml`, `r-htmltools`, `r-base64enc` and `r-viridislite`
+were already in the 1.0.1 lock as dependencies and become direct pins at the locked builds;
+`r-irkernel`, `r-dt` and `r-plotly` are added. Against the 1.0.1 lock, the 1.0.2 lock adds 11
+packages (`r-irkernel`, `r-irdisplay`, `r-repr`, `r-uuid`, `r-pbdzmq`, `zeromq`, `libsodium`,
+`r-dt`, `r-crosstalk`, `r-plotly`, `r-hexbin`) and changes no line: every R and Bioconductor
+package and every numerical library is the 1.0.1 build. `r-htmlwidgets` 1.6.4, `r-httr` 1.4.9
+and `r-openssl` 2.6.0 were already locked. `pandoc` 3.14 is locked as a dependency of
+`r-rmarkdown`; Quarto uses its own bundled pandoc.
+
+**Python in the image.** `magic-r-enrich` holds Python 3.15.2 (`/opt/conda/bin/python3`), a
+dependency of `bioconductor-data-packages` through `yq`. A knitr notebook (`engine: knitr`)
+never uses it (the render checks put stand-in `python`, `python3` and `jupyter` commands first
+on `PATH` and fail if one is called). There is no `jupyter` command and no `ipykernel`.
+
 Base image: `mambaorg/micromamba:2.10.0-debian13-slim@sha256:e1476182cd40eb1f7c0cfae4adec9bfd78f3d7f05c61368306abfdc8939c1198`
 (multi-platform index digest; linux/amd64 manifest `sha256:fd932cb5baacb572f3c41e9230c5b0cef4a7b26c211f1e247197adda3898fd00`).
 Fonts come with `r-base` (`fonts-conda-ecosystem`); the fontconfig cache is built at build time.
 
+## Quarto: the standalone release
+
+`https://github.com/quarto-dev/quarto-cli/releases/download/v1.11.9/quarto-1.11.9-linux-amd64.tar.gz`
+(sha256 `9d037baa3b38ffac7217edca1d2e53760b0fab4d5749220740a32056e03a1530`, checked by
+`ADD --checksum`), unpacked in a separate build stage into `/opt/quarto` and copied into the
+final image; the same release and build stage as `magic-r-sc-base`. It finds its bundled deno,
+pandoc, dart-sass, esbuild and typst from its own location, so no `QUARTO_*` variable is set and
+nothing depends on conda activation. The conda `quarto` package is not installed. Stage
+notebooks render with the knitr engine (`engine: knitr` in the front matter), which runs R
+through `Rscript` on `PATH` (check `quarto_render_r`). In a project with
+`execute: freeze: true`, the plotly and DT libraries of a page are written into the page's
+freeze entry, `_freeze/<stage>/libs/`, and nothing is loaded from the network (check
+`widgets_freeze`).
+
+## Jupyter kernel
+
+No Jupyter server and no `jupyter` command are in the image, and the image registers no
+kernelspec of its own: the kernelspec that names this image lives on the host that runs
+JupyterLab. IRkernel starts from a connection file alone:
+
+```bash
+R --slave -e "IRkernel::main()" --args <connection file>
+```
+
+(check `irkernel_starts`). The `r-irkernel` conda package ships its generic kernelspec
+`/opt/conda/share/jupyter/kernels/ir/kernel.json` (`display_name` `R`); nothing in the image
+reads it. A kernel runs with the image's `R_LIBS_USER`, unless the kernelspec sets its own.
+
 ## Environment contract
 
-- `PATH=/opt/magic/bin:/opt/conda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`:
-  `R`, `Rscript`, `bash`, `ps` and the two helpers resolve without `conda activate` and without
-  the entrypoint.
+- `PATH=/opt/quarto/bin:/opt/magic/bin:/opt/conda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`:
+  `quarto`, `R`, `Rscript`, `bash`, `ps` and the two helpers resolve without `conda activate`
+  and without the entrypoint.
 - `MAGIC_DATA_DIR=/opt/magic/data` (the bundled tables, below).
 - `ENTRYPOINT` is empty (Apptainer `exec` ignores entrypoints); `CMD ["/bin/bash"]`.
 - `LANG=C.UTF-8`, `LC_ALL=C.UTF-8`, `TZ=Etc/UTC`.
@@ -213,7 +267,8 @@ The tables are built in a separate `data` build stage; the export steps run with
 download and fail). Only `/opt/magic/data` is copied into the final image: no raw download and
 no msigdbr cache (which still holds the stripped sets) is in any layer.
 
-Measured (1.0.0 build of 2026-12-08; the 1.0.1 build of 2026-12-11 gives the same figures): image
+Measured (1.0.0 build of 2026-12-08; the 1.0.1 build of 2026-12-11 gives the same figures; the 1.0.2
+build of 2026-12-17 gives the same `/opt/magic/data` and an image of 3.40 GB, see "Changes"): image
 2.95 GB (`docker image ls`); `/opt/magic/data` 32 MB
 (`du -sm`): `msigdb/human/genesets.tsv.gz` 11,252,240 bytes, `msigdb/mouse/genesets.tsv.gz`
 10,699,852, `string/human/edges.tsv.gz` 5,581,257, `string/human/nodes.tsv.gz` 216,090,
@@ -236,7 +291,7 @@ produced (exit 0 = valid).
 
 ```bash
 docker run --rm --network host -u "$(id -u):$(id -g)" -v "$PWD/out:/work" -w /work \
-  ghcr.io/magic-analytics/magic-r-enrich:1.0.1 \
+  ghcr.io/magic-analytics/magic-r-enrich:1.0.2 \
   magic-export-genesets.R --species "Danio rerio" --outdir /work/zebrafish --cache_dir /work/cache --manifest /work/MANIFEST.json
 ```
 
@@ -272,9 +327,21 @@ bash containers/magic-r-enrich/tests/smoke_apptainer.sh [IMAGE_REF]   # host App
 `genesets_validation_fails_on_missing_id`, `genesets_validation_fails_on_mouse_native`,
 `string_schema`, `string_helper_toy`, `string_helper_empty_fails`, `helpers_on_path`,
 `genesets_helper_offline_message` (Docker only: the Apptainer run is not cut off from the
-network), `no_raw_downloads_left`, `attribution_present`, `bundled_data_budget`.
-Fixtures: `tests/fixtures/` (see its `README.md`). The library list to extend when a package is
-added is `LIBRARIES` in `tests/checks.sh`.
+network), `no_raw_downloads_left`, `attribution_present`, `bundled_data_budget`, and the
+checks of the notebook tier:
+
+| Check | What it proves |
+|---|---|
+| `quarto_version` | standalone Quarto 1.11.9, also from an empty environment, first on `PATH`; no conda `quarto`, no `QUARTO_*` |
+| `irkernel_starts` | IRkernel started from a hand-written connection file (five free ports, `tcp`, `hmac-sha256`, `kernel_name` `magic-r-enrich`) listens on its shell port and answers with a ZeroMQ greeting; stopped with SIGTERM |
+| `quarto_render_r` | `tests/notebook_r.qmd` (Jupytext-stable front matter with `engine: knitr` and a `kernelspec` block; reads `notebook_r.params.yml` with `yaml`, runs fgsea on a simulated ranking, draws its enrichment plot) renders offline under the stage guardrail environment (`HOME`, `TMPDIR` and `XDG_*` in hidden folders of the render directory) to one self-contained HTML; stand-in `python`, `python3` and `jupyter` commands first on `PATH` must never be called |
+| `freeze_written` | the same render in a project with `execute: freeze: true` writes `_freeze/notebook_r/execute-results/html.json` whose `hash` is the md5 of the source, and `_freeze/notebook_r/figure-html/` |
+| `widgets_freeze` | `tests/notebook_widgets.qmd` (one `plotly` figure, one `DT` table) renders in a freeze project into `_freeze/notebook_widgets/`: the `hash` is the md5 of the source, `libs/` holds the htmlwidgets, plotly, DataTables, crosstalk and jQuery libraries, every script and stylesheet `html.json` names is one of those files, its markdown holds both widgets, and neither `html.json` nor the rendered HTML loads a script or stylesheet from the network |
+
+`no_python` of the other tier images does not apply here (see "Python in the image").
+Fixtures: `tests/fixtures/` (see its `README.md`); test documents `tests/notebook_r.qmd`,
+`tests/notebook_widgets.qmd` and their `.params.yml` files. The library list to extend when a
+package is added is `LIBRARIES` in `tests/checks.sh`.
 
 Two checks need the network and are run by hand, not by the smoke scripts:
 `genesets_helper_download` (a networked mouse export must reproduce the bundled
@@ -311,11 +378,22 @@ A tag that has been published is never rebuilt in place: bump `VERSION` first if
    pin to move: stop. This procedure only adds packages; it never moves an existing pin.
    (Tried on 2026-12-08 on `magic-r-report` with `conda-forge::r-praise=1.0.0`: 0 lines
    changed, one line added.)
+
+   The 1.0.2 lock was made this way, in a throwaway container of `magic-r-enrich:1.0.1`:
+   ```bash
+   docker run --rm --network host -u 0 --entrypoint /bin/sh ghcr.io/magic-analytics/magic-r-enrich:1.0.1 -c \
+     'micromamba install -n base -y --freeze-installed --strict-channel-priority -c conda-forge -c bioconda "conda-forge::r-irkernel=1.3.2" "conda-forge::r-knitr=1.52" "conda-forge::r-rmarkdown=2.32" "conda-forge::r-yaml=2.3.12" "conda-forge::r-htmltools=0.5.9" "conda-forge::r-base64enc=0.1_6" "conda-forge::r-viridislite=0.4.3" "conda-forge::r-dt=0.34.0" "conda-forge::r-plotly=4.12.1" >/dev/null && micromamba env export -p /opt/conda --explicit --md5' \
+     > containers/magic-r-enrich/environment.lock.txt.new
+   ```
+   The two `comm` lines gave 0 and 11. A `--dry-run` solve in
+   `mambaorg/micromamba:2.10.0-debian13-slim` of all 405 locked packages pinned to their exact
+   builds plus the same specs gave the same 416 packages.
 5. Add the new libraries to `LIBRARIES` in `tests/checks.sh`.
 6. Rebuild without cache (host network: the default bridge has no DNS on the workstation):
    `docker build --no-cache --network=host -t "$IMG" containers/magic-r-enrich/`
 7. Run both smoke tests; all checks must pass. Then re-run the nf-test suites of the
-   modules that use the image (`PATHWAY`, `GSVA`, `WGCNA`, `STRING_PPI` in `magic-modules`).
+   modules that use the image (`PATHWAY`, `GSVA`, `WGCNA`, `STRING_PPI` in `magic-modules`) on
+   the new tag, with `--ci` so that a changed snapshot fails.
 
 ## Changes
 
@@ -326,3 +404,13 @@ A tag that has been published is never rebuilt in place: bump `VERSION` first if
   unchanged and the package export of the image equals 1.0.0's. The six bundled tables are
   byte-identical to 1.0.0's (sha256); the two `MANIFEST.json` files differ only in `build_date`, and
   `ATTRIBUTION.md` only in its version line.
+- `1.0.2` (2026-12-17): a tier image of the notebook tier. Standalone Quarto 1.11.9 in
+  `/opt/quarto`, first on `PATH` (before `/opt/magic/bin`); `r-irkernel` 1.3.2, `r-dt` 0.34.0 and
+  `r-plotly` 4.12.1 added; `r-knitr` 1.52, `r-rmarkdown` 2.32, `r-yaml` 2.3.12, `r-htmltools`
+  0.5.9, `r-base64enc` 0.1_6 and `r-viridislite` 0.4.3 (already locked) made direct pins. The lock
+  gains 11 packages and no existing line changes. New checks `quarto_version`, `irkernel_starts`,
+  `quarto_render_r`, `freeze_written` and `widgets_freeze`. No kernelspec is registered in the
+  image; `R_LIBS_USER` and the rest of the environment contract are unchanged. The six bundled
+  tables are byte-identical to 1.0.1's (sha256); the two `MANIFEST.json` files differ only in
+  `build_date`, and `ATTRIBUTION.md` only in its version line. Measured: 3.40 GB (3,404,847,740
+  bytes, `docker image inspect`); `/opt/conda` 2,812 MB, `/opt/quarto` 420 MB, `/opt/magic` 32 MB.

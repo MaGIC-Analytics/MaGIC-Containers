@@ -1,0 +1,44 @@
+---
+title: R differential expression stage
+engine: knitr
+jupyter:
+  jupytext:
+    text_representation:
+      extension: .qmd
+      format_name: quarto
+  kernelspec:
+    display_name: MaGIC R differential expression (magic-r-de)
+    language: R
+    name: magic-r-de
+---
+
+This stage reads its parameters file, fits DESeq2 to a simulated count matrix and draws the MA
+plot of the result.
+
+```{r}
+#| label: load
+p <- yaml::read_yaml("notebook_r.params.yml")
+suppressPackageStartupMessages(library(DESeq2))
+set.seed(p$seed)
+dds <- makeExampleDESeqDataSet(n = p$n_genes, m = 6)
+dds <- DESeq(dds, quiet = TRUE)
+res <- as.data.frame(results(dds))
+cat("MAGIC-NOTEBOOK-GENES", nrow(res), "\n")
+```
+
+```{r}
+#| label: fig-ma
+#| fig-cap: Mean of normalised counts against log2 fold change
+#| fig-height: 4
+#| fig-width: 6
+library(ggplot2)
+ggplot(res, aes(baseMean, log2FoldChange)) + geom_point(size = p$point_size) + scale_x_log10()
+```
+
+## Extend this analysis
+
+Edit the cell below or add cells after it; they run on the same kernel.
+
+```{r}
+summary(results(dds))
+```
