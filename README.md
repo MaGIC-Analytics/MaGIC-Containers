@@ -17,7 +17,7 @@ under Docker and under Apptainer: read-only, under any uid, with every tool on `
 | [`magic-quarto-assemble`](containers/magic-quarto-assemble/README.md) | `1.0.0` | Quarto, `jq`, `procps-ng`; deliberately no R, no Python, no Jupyter | `QUARTO_ASSEMBLE` (report assembly from frozen stage results); `magic-render --assemble` | 548 MB | 1.11.9 | no | no |
 | [`magic-r-de`](containers/magic-r-de/README.md) | `1.0.2` | R 4.5.3 / Bioconductor 3.22: tximport, DESeq2, apeglm, ashr, limma, ComplexHeatmap and plotting packages; IRkernel 1.3.2, knitr, rmarkdown, plotly, DT; no Python | `TXIMPORT`, `DESEQ2`, `DE_PLOTS` (magic-rnaseq) and their stage notebooks; notebook kernel `magic-r-de` | 2.52 GB | 1.11.9 | yes: IRkernel (the kernelspec is deployed on the host) | no |
 | [`magic-r-enrich`](containers/magic-r-enrich/README.md) | `1.0.2` | R 4.5.3 / Bioconductor 3.22: fgsea, clusterProfiler, enrichplot, GSVA, WGCNA, igraph, ggraph; bundled MSigDB 2026.1 and STRING v12.0 tables; IRkernel 1.3.2, knitr, rmarkdown, plotly, DT | `PATHWAY`, `GSVA`, `WGCNA`, `STRING_PPI` (magic-rnaseq) and their stage notebooks; notebook kernel `magic-r-enrich` | 3.40 GB | 1.11.9 | yes: IRkernel (the kernelspec is deployed on the host) | no |
-| [`magic-r-report`](containers/magic-r-report/README.md) | `1.0.0` | Quarto with R 4.5.3, knitr, rmarkdown, DT, plotly | `QUARTO_REPORT` (the magic-rnaseq report) | 2.24 GB | 1.11.9 | no | no |
+| [`magic-r-report`](containers/magic-r-report/README.md) | `1.0.0` | Quarto with R 4.5.3, knitr, rmarkdown, DT, plotly | `QUARTO_REPORT` (the single-page report of magic-rnaseq 1.0.0; magic-rnaseq 1.1.0 does not use it) | 2.24 GB | 1.11.9 | no | no |
 
 Sizes are the uncompressed image as `docker image ls` reports it. Quarto is always the
 standalone release in `/opt/quarto`, pinned by sha256, never the conda package. Each image
@@ -147,17 +147,16 @@ Besides the checks of 1.0.1, each image's smoke test proves `quarto_version`,
 notebook with one plotly figure and one DT table freezes its widget libraries into
 `_freeze/<stage>/libs/` and loads nothing from the network).
 
-**Order in which the tags may be named.**
+**Order in which the tags were named.** A pipeline release never names an image version that
+is not published, so a new tag is taken up in this order:
 
-1. The two image folders hold 1.0.2 and pass both smoke scripts locally, Docker and Apptainer.
-   A push to `main` lets CI build, test and publish `magic-r-de:1.0.2` and
-   `magic-r-enrich:1.0.2` (the GHCR packages exist, so nothing has to be made public). Until
-   then nothing names 1.0.2, and 1.0.1 stays published and unchanged.
-2. Then the modules that use each image move to `1.0.2` together (`TXIMPORT`, `DESEQ2`,
+1. CI built, tested and published `magic-r-de:1.0.2` and `magic-r-enrich:1.0.2` from `main`,
+   after both smoke scripts passed with Docker and Apptainer. 1.0.1 stays published and
+   unchanged.
+2. The modules that use each image moved to `1.0.2` together (`TXIMPORT`, `DESEQ2`,
    `DE_PLOTS`; `PATHWAY`, `GSVA`, `WGCNA`, `STRING_PPI`), with their tests.
-3. Then a magic-rnaseq release pins `1.0.2` in its modules, in its stage aliases' `container`
-   lines and in its `assets/magic_kernels.json`, checked by the parity checker. A pipeline
-   release never names an image version that is not published.
+3. magic-rnaseq 1.1.0 pins `1.0.2` in its modules, in its stage aliases' `container` lines and
+   in its `assets/magic_kernels.json`, checked by the parity checker.
 
 ## License
 
