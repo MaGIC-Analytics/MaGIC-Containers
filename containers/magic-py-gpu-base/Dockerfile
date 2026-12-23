@@ -35,7 +35,7 @@ FROM mambaorg/micromamba:2.10.0-debian13-slim@sha256:e1476182cd40eb1f7c0cfae4ade
 
 LABEL org.opencontainers.image.source="https://github.com/MaGIC-Analytics/MaGIC-Containers" \
       org.opencontainers.image.title="magic-py-gpu-base" \
-      org.opencontainers.image.version="1.0.0" \
+      org.opencontainers.image.version="1.1.0" \
       org.opencontainers.image.description="Python 3.13 with CuPy and PyTorch (CUDA 12.9), AnnData, a Jupyter kernel and standalone Quarto 1.11.9"
 
 USER root

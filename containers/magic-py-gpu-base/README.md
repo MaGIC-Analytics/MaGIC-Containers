@@ -2,7 +2,7 @@
 
 Python 3.13 with CuPy and PyTorch on the CUDA 12.9 runtime, AnnData, a registered Jupyter
 kernel and standalone Quarto 1.11.9: the MaGIC Python GPU tier for analysis notebooks rendered
-with Quarto's Jupyter engine. Image: `ghcr.io/magic-analytics/magic-py-gpu-base:1.0.0`
+with Quarto's Jupyter engine. Image: `ghcr.io/magic-analytics/magic-py-gpu-base:1.1.0`
 (tag = `VERSION`). The image holds software only.
 
 ## Quarto route: the standalone release
@@ -28,8 +28,8 @@ conda-forge):
 | `python` | 3.13.18 `hf47f18c_101_cp313` | Python 3.13.18 |
 | `cupy` | 14.2.0 `py313hf580989_5` (with `cupy-core` 14.2.0 `py313h637229b_5`) | cupy |
 | `pytorch` | 2.14.1 `cuda129_mkl_py313_h571fb29_300` (with `libtorch` 2.14.1 `cuda129_mkl_h546cc0b_300`) | torch |
-| `numpy` | 2.5.5 `py313hb5f73ae_1` | numpy |
-| `pandas` | 3.1.2 `np2py313h4900a6c_1` | pandas |
+| `numpy` | 2.4.6 `py313hf6604e3_0` | numpy |
+| `pandas` | 3.0.6 `np2py313h4900a6c_0` | pandas |
 | `scipy` | 1.17.1 `py313h4b8bb8b_1` | scipy |
 | `anndata` | 0.14.0 `pyh742d864_0` | anndata |
 | `h5py` | 3.16.0 `nompi_py313hce4e9db_105` | h5py |
@@ -54,6 +54,30 @@ variant), `ipython` 9.19.1, `fontconfig` 2.18.4.
 
 Base image: `mambaorg/micromamba:2.10.0-debian13-slim@sha256:e1476182cd40eb1f7c0cfae4adec9bfd78f3d7f05c61368306abfdc8939c1198`
 (multi-platform index digest).
+
+### Lock lines that differ from 1.0.0
+
+1.1.0 exists so that an image built on this one can add RAPIDS 26.12 and `pyarrow` 26 without
+moving a package of this lock. `cudf` 26.12 needs `numba` below 0.65, which needs `numpy`
+below 2.5, and `pandas` 3.0; the `libarrow` 26 builds that fit this environment need the 1.0
+lines of the AWS C libraries. Against the 1.0.0 lock, 1.1.0 changes exactly eight lines and adds or removes none:
+
+| package | 1.0.0 | 1.1.0 |
+|---|---|---|
+| `numpy` | 2.5.5 `py313hb5f73ae_1` | 2.4.6 `py313hf6604e3_0` |
+| `pandas` | 3.1.2 `np2py313h4900a6c_1` | 3.0.6 `np2py313h4900a6c_0` |
+| `hdf5` | 2.2.0 `nompi_h918fce0_103` | 2.2.0 `nompi_hdbb200c_101` |
+| `aws-c-auth` | 1.0.4 `h08ce118_2` | 1.0.0 `h7648d90_2` |
+| `aws-c-http` | 1.2.0 `hb7dfbc4_0` | 1.0.0 `h392d1a3_1` |
+| `aws-c-io` | 1.1.4 `h7c2bdf1_2` | 1.0.0 `h07ba609_0` |
+| `aws-c-s3` | 1.5.3 `hc414f84_0` | 1.0.0 `hfe03eda_1` |
+| `s2n` | 1.7.15 `hd0c8d78_1` | 1.7.7 `ha5dc4ae_0` |
+
+The four AWS C libraries and `s2n` are dependencies of `hdf5` (its S3 file driver) and are not
+used directly; the `hdf5` build is the one built against those lines (it requires
+`aws-c-io >=1.0.0,<1.1.0a0` and the like). `environment.yml` names the six as held lines. Every
+other line, among them Python, the CUDA runtime, `pytorch`, `cupy`, `scipy`, `anndata`, `h5py`
+and MKL, is the 1.0.0 build.
 
 ## CUDA runtime and NVIDIA driver
 
@@ -86,6 +110,15 @@ creating the environment from `environment.yml` and exporting it with
 `micromamba env export -p <prefix> --explicit --md5`. An explicit lock has no solver step, so
 the Dockerfile installs it with no `CONDA_OVERRIDE_CUDA` and the build needs no GPU and no
 driver (`docker build` is run without any GPU option).
+
+The 1.1.0 lock was not solved again from `environment.yml`: it is the 1.0.0 lock with the eight
+lines of "Lock lines that differ from 1.0.0" replaced in place. A new solve of
+`environment.yml` would also move transitive packages to builds published since 1.0.0 (27 of
+them on 2026-12-23, among them `libgcc`, `mkl` and `libcublas`). That the 242 lines are a
+consistent environment was shown by a dry-run solve with every package pinned at its locked
+name, version and build, which returned exactly the 242 URLs and md5 values of the lock (see
+"Rebuild procedure", step 4). `CONDA_OVERRIDE_ARCHSPEC=x86_64` was set for it, so the
+CPU of the solving machine cannot enter a lock.
 
 ## Environment contract
 
@@ -227,6 +260,10 @@ Build of 1.0.0 on an x86_64 workstation (`docker build --no-cache --network=host
   compressed export) and the loaded image 11.2 GB side by side, about 30 to 32 GB in total at
   the end of the build.
 
+Build of 1.1.0 on the same workstation (`docker build --no-cache --network=host`, default
+`docker` build driver): download 242 packages, 4,089,450,923 bytes compressed; image 11.2 GB
+(11,206,370,141 bytes); build time 71 s (install step 56 s).
+
 ## Rebuild procedure (adding a package)
 
 Run from `magic-containers/`, with `IMG=ghcr.io/magic-analytics/magic-py-gpu-base:$(cat containers/magic-py-gpu-base/VERSION)`
@@ -261,9 +298,29 @@ without a GPU and always targets the CUDA 12.9 builds.
    package that is already in the lock as a dependency keeps its locked version (pin that
    version in `environment.yml`). (Tried on 1.0.0 with `conda-forge::tabulate=0.9.0`: 0 lines
    changed, one line added.)
+
+   The 1.1.0 lock is the one exception (see "Lock lines that differ from 1.0.0"): eight lines
+   were replaced in the lock by hand, and the result was checked with a solve that pins every
+   line. `$S/pinned.yml` holds one spec per lock line, `conda-forge::<name>==<version>=<build>`:
+   ```bash
+   docker run --rm --network host -e CONDA_OVERRIDE_CUDA=12.9 -e CONDA_OVERRIDE_ARCHSPEC=x86_64 \
+     -v "$S/pinned.yml:/tmp/environment.yml:ro" mambaorg/micromamba:2.10.0-debian13-slim \
+     micromamba create --dry-run --json -n solve -f /tmp/environment.yml > "$S/solve.json"
+   ```
+   The solve must succeed, and the `url` and `md5` of every `LINK` action in `solve.json` must
+   equal a lock line, with none left over on either side.
 5. Add the new modules to `LIBRARIES` in `tests/checks.sh`.
 6. Rebuild without cache (host network: the default bridge has no DNS on the workstation; no
    GPU option is needed):
    `docker build --no-cache --network=host -t "$IMG" containers/magic-py-gpu-base/`
 7. Run the Docker smoke test with and without `MAGIC_SMOKE_GPU=1` and the Apptainer smoke test
    with and without the GPU; all checks must pass.
+
+## Changes
+
+- `1.0.0` (2026-12-16): first release.
+- `1.1.0` (2026-12-23): `numpy` 2.4.6 and `pandas` 3.0.6 in place of 2.5.5 and 3.1.2, and the
+  `hdf5` build with the AWS C libraries and `s2n` it is built against at their 1.0 lines, so
+  that RAPIDS 26.12 and `pyarrow` 26 install on this image without moving a package (see "Lock
+  lines that differ from 1.0.0"). Nothing else changed: the same 242 package names, the same
+  environment contract, kernelspec, Quarto and checks.

@@ -13,8 +13,8 @@ dependencies:
   - conda-forge::python=3.13.18
   - conda-forge::cupy=14.2.0
   - conda-forge::pytorch=2.14.1=cuda129*
-  - conda-forge::numpy=2.5.5
-  - conda-forge::pandas=3.1.2
+  - conda-forge::numpy=2.4.6
+  - conda-forge::pandas=3.0.6
   - conda-forge::scipy=1.17.1
   - conda-forge::anndata=0.14.0
   - conda-forge::h5py=3.16.0
@@ -28,3 +28,12 @@ dependencies:
   - conda-forge::jupyter_core=5.9.1
   - conda-forge::jupyter_client=8.10.0
   - conda-forge::procps-ng=4.0.8
+  # Not used directly: dependencies of hdf5, held at the lines that libarrow 26 is built
+  # against, so that an image built on this one can add pyarrow without moving a package of
+  # this lock. The hdf5 build is the one built against these lines.
+  - conda-forge::hdf5=2.2.0=nompi_hdbb200c_101
+  - conda-forge::aws-c-auth=1.0.0
+  - conda-forge::aws-c-http=1.0.0
+  - conda-forge::aws-c-io=1.0.0
+  - conda-forge::aws-c-s3=1.0.0
+  - conda-forge::s2n=1.7.7
