@@ -1,0 +1,10 @@
+# cellranger: direct conda dependencies, each pinned. The image installs from
+# environment.lock.txt (the solved, explicit package list), never from this file. Cell Ranger
+# itself is not a conda package: it is unpacked from the 10x release archive (see README.md) and
+# brings its own Python, STAR, samtools and libraries; the base image provides every system
+# library it links against.
+name: cellranger
+channels:
+  - conda-forge
+dependencies:
+  - conda-forge::procps-ng=4.0.6

@@ -223,3 +223,14 @@ __marimo__/
 .streamlit/secrets.toml
 
 CLAUDE.md
+
+# Vendor archives and Apptainer image files. Vendor software (for example Cell Ranger or
+# split-pipe) may not be redistributed: its archive is read from a folder outside the
+# repository at build time and never committed, and Apptainer image files (.sif, and .img,
+# the name under which Nextflow finds an image in its image library) are staged on the
+# cluster.
+*.tar.*
+*.tgz
+*.zip
+*.sif
+*.img

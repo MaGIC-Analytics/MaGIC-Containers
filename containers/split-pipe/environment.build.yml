@@ -1,0 +1,17 @@
+# split-pipe build stage: what compiling the release needs (its pyproject.toml build
+# requirements and a C compiler for its three Cython extensions), each pinned. The build stage
+# installs from environment.build.lock.txt, never from this file. python and numpy are the exact
+# builds of environment.lock.txt, so the extensions are compiled against the numpy they run with.
+# Nothing of this environment reaches the final image: only the wheel it builds is installed
+# there.
+name: split-pipe-build
+channels:
+  - conda-forge
+dependencies:
+  - conda-forge::python=3.12.16=h5f976f7_0_cpython
+  - conda-forge::numpy=2.2.6=py312h72c5963_0
+  - conda-forge::pip=26.3.1
+  - conda-forge::cython=3.3.2
+  - conda-forge::setuptools=84.2.1
+  - conda-forge::wheel=0.48.0
+  - conda-forge::gcc=16.2.0

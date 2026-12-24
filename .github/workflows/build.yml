@@ -11,6 +11,10 @@
 # The build job runs on the runner label mapped to the image in its runs-on expression
 # (ubuntu-24.04 unless listed there). The Apptainer smoke tests are a local check (see each
 # image README) and are not run here.
+#
+# Vendor images (VENDOR_IMAGES below) wrap software that may not be redistributed and whose
+# release archive is not in the repository. They are built locally only (see their READMEs):
+# no event ever selects them, and a manual run that names one stops with an error.
 
 name: build-images
 
@@ -37,6 +41,10 @@ permissions:
   contents: read
   packages: write
 
+env:
+  # Image directories under containers/ that CI never builds, in any event.
+  VENDOR_IMAGES: "cellranger split-pipe"
+
 jobs:
   detect:
     name: Select images
@@ -60,8 +68,17 @@ jobs:
           PUSH_AFTER: ${{ github.sha }}
         run: |
           set -euo pipefail
+          # One directory name per line (VENDOR_IMAGES is split on spaces on purpose), as an
+          # exact-match pattern list for grep -xF.
+          # shellcheck disable=SC2086
+          vendor_list="$(printf '%s\n' $VENDOR_IMAGES)"
+          drop_vendor() { # filters vendor image names out of a list on stdin
+            # grep exits 1 when it filters out every line; that must not be the status.
+            { grep -vxF -e "$vendor_list" || true; }
+          }
           all_images() {
-            find containers -mindepth 2 -maxdepth 2 -name Dockerfile -printf '%h\n' | xargs -r -n1 basename | sort -u
+            find containers -mindepth 2 -maxdepth 2 -name Dockerfile -printf '%h\n' | xargs -r -n1 basename | sort -u \
+              | drop_vendor
           }
           changed_images() { # changed_images <base> <head>
             # grep exits 1 when every changed file is filtered out (a documentation-only
@@ -71,12 +88,19 @@ jobs:
               | { grep -v '\.md$' || true; } \
               | awk -F/ 'NF >= 3 { print $2 }' \
               | sort -u \
+              | drop_vendor \
               | while read -r d; do if [ -f "containers/$d/Dockerfile" ]; then echo "$d"; fi; done
           }
           case "$EVENT" in
             workflow_dispatch)
               if [ "$INPUT_IMAGE" = "all" ]; then
                 list="$(all_images)"
+              elif ! [[ "$INPUT_IMAGE" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+                echo "::error::'$INPUT_IMAGE' is not a directory name under containers/"
+                exit 1
+              elif grep -qxF -e "$INPUT_IMAGE" <<<"$vendor_list"; then
+                echo "::error::containers/$INPUT_IMAGE is a vendor image: it is built locally only and never by CI (see containers/$INPUT_IMAGE/README.md)"
+                exit 1
               elif [ -f "containers/$INPUT_IMAGE/Dockerfile" ]; then
                 list="$INPUT_IMAGE"
               else
@@ -134,6 +158,13 @@ jobs:
           IMAGE_DIR: ${{ matrix.image }}
         run: |
           set -euo pipefail
+          # Second guard: a vendor image never reaches a build, whatever selected it.
+          for v in $VENDOR_IMAGES; do
+            if [ "$IMAGE_DIR" = "$v" ]; then
+              echo "::error::containers/${IMAGE_DIR} is a vendor image and is never built by CI"
+              exit 1
+            fi
+          done
           version="$(tr -d '[:space:]' < "containers/${IMAGE_DIR}/VERSION")"
           if [ -z "$version" ]; then
             echo "::error::containers/${IMAGE_DIR}/VERSION is empty or missing"

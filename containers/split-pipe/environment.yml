@@ -1,0 +1,42 @@
+# split-pipe: direct run-time dependencies, each pinned. The image installs from
+# environment.lock.txt (the solved, explicit package list), never from this file. split-pipe
+# itself is not a conda package: it is compiled from the Parse Biosciences release archive in a
+# build stage (see environment.build.yml and README.md) and installed with no dependencies.
+#
+# The Python packages are those the release's setup.py requires, with seaborn (imported by the
+# report code). The programs are those the release's dependency script installs and split-pipe
+# looks up at start: STAR, samtools, htslib (bgzip) and pigz; gzip comes from the base image.
+# numba is capped at 0.61.2 by that script. matplotlib-base is matplotlib without a GUI toolkit.
+# fastqc and unzip are optional for split-pipe and not installed.
+name: split-pipe
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - conda-forge::python=3.12.16
+  - conda-forge::pip=26.3.1
+  - conda-forge::numpy=2.2.6
+  - conda-forge::pandas=2.3.3
+  - conda-forge::polars=2.2.0
+  - conda-forge::pyarrow=26.0.1
+  - conda-forge::scipy=1.18.1
+  - conda-forge::matplotlib-base=3.11.2
+  - conda-forge::seaborn-base=0.13.2
+  - conda-forge::natsort=8.4.0
+  - conda-forge::h5py=3.16.0
+  - bioconda::pysam=0.24.1
+  - conda-forge::scanpy=1.12.5
+  - conda-forge::anndata=0.13.5
+  - conda-forge::typing_extensions=4.16.0
+  - conda-forge::leidenalg=0.12.0
+  - conda-forge::python-igraph=1.0.0
+  - conda-forge::indexed_gzip=1.10.3
+  - conda-forge::jinja2=3.1.6
+  - conda-forge::psutil=7.2.2
+  - conda-forge::python-calamine=0.11.0
+  - conda-forge::numba=0.61.2
+  - bioconda::star=2.7.11b
+  - bioconda::samtools=1.24
+  - bioconda::htslib=1.24
+  - conda-forge::pigz=2.8
+  - conda-forge::procps-ng=4.0.6
