@@ -18,6 +18,21 @@ under Docker and under Apptainer: read-only, under any uid, with every tool on `
 | [`magic-r-de`](containers/magic-r-de/README.md) | `1.0.2` | R 4.5.3 / Bioconductor 3.22: tximport, DESeq2, apeglm, ashr, limma, ComplexHeatmap and plotting packages; IRkernel 1.3.2, knitr, rmarkdown, plotly, DT; no Python | `TXIMPORT`, `DESEQ2`, `DE_PLOTS` (magic-rnaseq) and their stage notebooks; notebook kernel `magic-r-de` | 2.52 GB | 1.11.9 | yes: IRkernel (the kernelspec is deployed on the host) | no |
 | [`magic-r-enrich`](containers/magic-r-enrich/README.md) | `1.0.2` | R 4.5.3 / Bioconductor 3.22: fgsea, clusterProfiler, enrichplot, GSVA, WGCNA, igraph, ggraph; bundled MSigDB 2026.1 and STRING v12.0 tables; IRkernel 1.3.2, knitr, rmarkdown, plotly, DT | `PATHWAY`, `GSVA`, `WGCNA`, `STRING_PPI` (magic-rnaseq) and their stage notebooks; notebook kernel `magic-r-enrich` | 3.40 GB | 1.11.9 | yes: IRkernel (the kernelspec is deployed on the host) | no |
 | [`magic-r-report`](containers/magic-r-report/README.md) | `1.0.0` | Quarto with R 4.5.3, knitr, rmarkdown, DT, plotly | `QUARTO_REPORT` (the single-page report of magic-rnaseq 1.0.0; magic-rnaseq 1.1.0 does not use it) | 2.24 GB | 1.11.9 | no | no |
+| [`cellranger`](containers/cellranger/README.md) | `11.0.0-1` | 10x Genomics Cell Ranger 11.0.0 (with its bundled STAR, samtools and Python) and `procps-ng`; usage data switched off | pipeline steps that run Cell Ranger (`count`, `buildref`); **local build only** | 3.29 GB | no | no | no |
+| [`split-pipe`](containers/split-pipe/README.md) | `1.9.0-1` | Parse Biosciences split-pipe 1.9.0 with Python 3.12, scanpy, STAR 2.7.11b, samtools 1.24, `pigz`, `procps-ng` | pipeline steps that run split-pipe (`mkref`, `all`, `comb`); **local build only** | 1.67 GB | no | no | no |
+| [`magic-r-sc`](containers/magic-r-sc/README.md) | `1.0.0` | R 4.5.3 / Bioconductor 3.22 single-cell: scDblFinder, SoupX, celda, dsb, SingleR, celldex (mapping tables only), Seurat 5 with BPCells and glmGamPoi, sccomp with precompiled Stan models (x86-64-v3), speckle, monocle3, slingshot, anndataR; IRkernel 1.3.2, knitr, rmarkdown, plotly, DT; Python present as a dependency and never started | magic-scrnaseq: the R single-cell steps and their stage notebooks; notebook kernel `magic-r-sc` | 3.29 GB | 1.11.9 | yes: IRkernel (the kernelspec is deployed on the host) | no |
+| [`magic-py-cellbender`](containers/magic-py-cellbender/README.md) | `1.0.0` | CellBender 0.4.0 with PyTorch 2.14.1 on the CUDA 12.9 runtime, Python 3.13; no kernel | ambient RNA removal (`cellbender remove-background`) in magic-scrnaseq | 10.7 GB | no | no | yes: CUDA 12.9 runtime, NVIDIA driver 575.57.08 or newer on the host; kernels for sm_80, sm_86, sm_120 |
+| [`magic-py-tidesurf`](containers/magic-py-tidesurf/README.md) | `1.0.0` | tidesurf 0.4.0 (hash-pinned PyPI wheel) with pysam 0.24.1, Python 3.13 | spliced and unspliced counts from Cell Ranger BAM files for RNA velocity in magic-scrnaseq | 849 MB | no | no | no |
+| [`magic-py-sc-core`](containers/magic-py-sc-core/README.md) | `1.0.0` | on `magic-py-gpu-base` 1.1.0: RAPIDS 26.12 (cuDF, cuML, cuGraph, cuVS) with rapids-singlecell 0.18.1, scanpy 1.12.5, scvi-tools 1.5.3, scib-metrics 0.6.3 on CPU JAX, CellTypist 1.7.1 (no model), Scrublet, DoubletDetection, harmonypy, muon, plotly, itables; Cell Ontology mapping, cell-cycle and orthologue tables in `/opt/magic/data` | single-cell GPU tier of magic-scrnaseq: QC, doublets, integration, clustering, annotation | 16.6 GB | 1.11.9 (from the base) | yes: kernelspec `magic-py-sc-core` registered in the image | yes: CUDA 12.9 runtime, NVIDIA driver 575.57.08 or newer on the host; RAPIDS imports without a device |
+| [`magic-py-sc-downstream`](containers/magic-py-sc-downstream/README.md) | `1.0.0` | on `magic-py-gpu-base` 1.1.0: decoupler 2.3.1, LIANA+ 2.1.2, scVelo 0.3.4, CellRank 2.4.0, inferCNVpy 0.7.0, scirpy 0.26.1, Dandelion 1.0.2 with IgBLAST 1.22.0 and BLAST 2.17.0, plotly, itables; PROGENy, CollecTRI, MSigDB hallmark, OGRDB germline and orthologue tables in `/opt/magic/data` | single-cell downstream tier of magic-scrnaseq: programs, communication, velocity, CNV, VDJ | 13.2 GB | 1.11.9 (from the base) | yes: kernelspec `magic-py-sc-downstream` registered in the image | no RAPIDS; the base's CUDA 12.9 runtime (CuPy, PyTorch) |
+| [`magic-py-popv`](containers/magic-py-popv/README.md) | `1.0.0` | popV 0.6.1 on Python 3.12 with CPU-only TensorFlow 2.17.1 (OnClass), PyTorch 2.14.1 on the CUDA 12.9 runtime (scVI, scANVI), scvi-tools 1.5.3, AnnData 0.12 and CellTypist; no model and no ontology file (staged outside the image) | the popV annotation step of magic-scrnaseq | 13.1 GB | no | no | yes: CUDA 12.9 runtime for PyTorch and XGBoost, NVIDIA driver 575.57.08 or newer on the host; runs on the CPU without a GPU |
+
+`cellranger` and `split-pipe` hold vendor software that may not be redistributed. CI never
+builds them and they are never pushed to any registry: each is built on a machine that holds
+the vendor's release archive (given to the build from outside the repository), converted to
+an Apptainer image file, and staged by an operator in the site's Apptainer image library (the
+`apptainer.libraryDir` of the private site configuration). Their READMEs give the build and
+conversion commands.
 
 Sizes are the uncompressed image as `docker image ls` reports it. Quarto is always the
 standalone release in `/opt/quarto`, pinned by sha256, never the conda package. Each image
@@ -33,6 +48,7 @@ containers/<image>/
   Dockerfile                 micromamba base image pinned by digest; Quarto, where present, in its own build stage
   environment.yml            the direct dependencies, each pinned as channel::package=version
   environment.lock.txt       the explicit lock: every package by URL and md5
+  requirements.pip.lock.txt  only where a package comes from PyPI: every such package by version and sha256
   VERSION                    the image tag (no leading v)
   README.md                  packages, environment contract, checks, measured size, rebuild procedure
   tests/checks.sh            the checks, run inside the image
@@ -76,8 +92,9 @@ run both smoke scripts.
 A *tier image* is an image that serves two roles from one file: a pipeline task runs in it, and
 the Jupyter kernel of the same name runs in it when an analyst reopens that task's stage
 notebook. `magic-py-gpu-base`, `magic-r-sc-base`, `magic-r-de` and `magic-r-enrich` (from
-1.0.2) are tier images; `magic-quarto-assemble` builds the report from the frozen notebook
-results and runs no code. A tier image therefore carries, besides its analysis packages, a
+1.0.2), and the single-cell images `magic-py-sc-core`, `magic-py-sc-downstream` and
+`magic-r-sc`, are tier images; `magic-quarto-assemble` builds the report from the frozen
+notebook results and runs no code. A tier image therefore carries, besides its analysis packages, a
 kernel (ipykernel or IRkernel), the notebook engine (Jupyter or knitr), and Quarto in
 `/opt/quarto`, and its smoke tests prove that a kernel starts and that a stage notebook renders
 into a freeze entry.
@@ -89,27 +106,45 @@ start JupyterLab sessions with only those kernels, and re-render a notebook in i
 Its parity checker keeps the versions in the kernels file equal to the pipeline's `container`
 settings. How a pipeline adopts this: `docs/pipeline_adoption.md` in MaGIC-Workbench.
 
-## Packages that exist only on PyPI
+## Packages from PyPI
 
-No image installs a package from PyPI today. When one is needed, the rules are:
+Four images install packages from PyPI, each from its own `requirements.pip.lock.txt`:
 
-- **conda-forge or bioconda first.** PyPI only when no conda package exists, and the image
-  README records the package and that reason.
-- **A second lock file** beside `environment.lock.txt`: `requirements.lock.txt`, with every
-  package pinned with `==` and followed by `--hash=sha256:` lines for the wheels used, every
-  transitive dependency listed. It is generated in a throwaway container, with a command that
-  the image README records.
+| Image | Packages from PyPI |
+|---|---|
+| `magic-py-tidesurf` | 1: tidesurf |
+| `magic-py-sc-core` | 7: rapids-singlecell, scib-metrics with CPU jax, jaxlib and chex, doubletdetection, scikit-misc |
+| `magic-py-sc-downstream` | 14: decoupler, liana, cellrank with pygpcca, infercnvpy, scirpy, sc-dandelion, airr, changeo, presto, and four small dependencies of theirs |
+| `magic-py-popv` | 10: popv, onclass, scvi-tools, tensorflow-cpu with tensorboard, protobuf and libclang, faiss-cpu, scikit-misc, huggingface |
+
+`split-pipe` installs one wheel that its own build stage makes from the vendor's archive, with
+no package index. The rules:
+
+- **conda-forge or bioconda first.** PyPI only when no conda package exists or the conda
+  package cannot be installed beside the rest of the environment; the image README names each
+  PyPI package and that reason.
+- **A second lock file** beside `environment.lock.txt`: `requirements.pip.lock.txt`, one line
+  per package that pip installs, pinned with `==` and followed by the `--hash=sha256:` of each
+  file used; a comment above the line names the file and its size. Every dependency that
+  conda provides stays in the conda lock; a dependency that exists only on PyPI has its own
+  line. The image README records how the lock is written.
 - **Installed in its own `RUN` layer, directly after the conda layer,** by the environment's own
-  `pip` (`/opt/conda/bin/pip`) with `--require-hashes --no-deps --only-binary :all:
-  --no-cache-dir -r requirements.lock.txt`: wheels only, no source build, no dependency that
-  the lock does not list, no cache left in the layer.
-- **The smoke test** runs `pip check` and imports the package with no network.
+  pip (`/opt/conda/bin/python -m pip install`) with `--no-deps --require-hashes
+  --only-binary=:all:` and `PIP_NO_CACHE_DIR=1`, the lock bind-mounted: wheels only, no
+  dependency that a lock does not list, no cache left in the layer.
+- **A source archive only when PyPI has no wheel, and only for pure Python.** Such packages
+  are named one by one in `--no-binary` and built with `--no-build-isolation`, so pip fetches
+  no build tool (`magic-py-sc-downstream`: airr, changeo, presto, pyllist, distance).
+- **The build fails unless `pip check` passes.** Where a requirement is met under another
+  name (the RAPIDS conda packages in `magic-py-sc-core`, `tensorflow-cpu` for `tensorflow` in
+  `magic-py-popv`), `tests/pip_check_filtered.py` accepts the lines of an explicit map and
+  fails on any other.
+- **The smoke test** repeats that check, compares the installed packages with the pip lock
+  (`pip_lock_matches_image`) and imports the packages with no network.
 - **`PYTHONNOUSERSITE=1` stays set** in the image, so nothing from a user's site-packages can
   shadow the package.
 
-The four `pip install` options and `pip check` exist in the pip of `magic-py-gpu-base:1.0.0`
-(pip 26.3.1, part of its conda lock); with any `--hash` line in a requirements file, pip
-requires hashes for every requirement. The R images have no pip and need none.
+The R images have no pip and need none.
 
 ## The RNA-seq images as tier images (1.0.2)
 
