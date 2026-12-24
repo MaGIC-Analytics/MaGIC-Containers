@@ -1,0 +1,75 @@
+# magic-py-popv: popV on Python 3.12 with the CPU-only TensorFlow (for OnClass) and the CUDA 12.9
+# build of PyTorch (for scVI and scANVI). No kernel. The image installs from environment.lock.txt
+# (explicit list), never from this file, then the PyPI part from requirements.pip.lock.txt with
+# pip --no-deps --require-hashes. TensorFlow comes from the tensorflow-cpu wheel: the conda-forge
+# CPU builds below 2.18 pin libabseil/libprotobuf of 2024, which no CUDA 12.9 PyTorch build accepts.
+# Packages listed here that no conda package needs are declared dependencies of the PyPI packages
+# (tensorflow-cpu, tensorboard, scvi-tools, popV, OnClass); numpy stays below 2 for TensorFlow 2.17,
+# setuptools below 82 for tensorboard's pkg_resources import, pydantic-settings and python-dotenv
+# for the settings extra of scverse-misc that mudata needs. pynndescent stays at 0.5.13: 0.8
+# returns its k-nearest-neighbour matrix as a scipy csr_array, which scanpy 1.11 cannot use
+# (no getnnz), so every neighbour graph above about 8,000 cells would fail.
+#   CONDA_OVERRIDE_CUDA=12.9 CONDA_OVERRIDE_ARCHSPEC=x86_64 \
+#   micromamba create -n solve --strict-channel-priority -f environment.yml
+name: magic-py-popv
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - conda-forge::python=3.12.16
+  - conda-forge::pytorch=2.14.1=cuda129*
+  - conda-forge::numpy=1.26.4
+  - conda-forge::anndata=0.12.19
+  - conda-forge::scanpy=1.11.5
+  - conda-forge::pynndescent=0.5.13
+  - conda-forge::ml_dtypes=0.4.0
+  - bioconda::celltypist=1.7.1
+  - bioconda::harmonypy=0.0.10
+  - conda-forge::scikit-learn=1.7.2
+  - conda-forge::leidenalg=0.12.0
+  - bioconda::scanorama=1.7.4
+  - bioconda::bbknn=1.6.0
+  - conda-forge::xgboost=3.4.2=cuda129*
+  - conda-forge::transformers=5.27.1
+  - conda-forge::tokenizers=0.23.3
+  - conda-forge::huggingface_hub=2.8.0
+  - conda-forge::sentence-transformers=6.3.0
+  - conda-forge::cellxgene-census=1.18.0
+  - conda-forge::fbpca=1.0
+  - conda-forge::lightning=2.6.6
+  - conda-forge::torchmetrics=1.9.0
+  - conda-forge::pyro-ppl=1.9.2
+  - conda-forge::procps-ng=4.0.8
+  - conda-forge::docrep=0.3.2
+  - conda-forge::ml-collections=1.0.0
+  - conda-forge::mudata=0.4.2
+  - conda-forge::sparse=0.19.3
+  - conda-forge::xarray=2026.9.0
+  - conda-forge::rich=15.0.0
+  - conda-forge::absl-py=2.5.1
+  - conda-forge::astunparse=1.6.3
+  - conda-forge::python-flatbuffers=26.12.11
+  - conda-forge::gast=0.7.0
+  - conda-forge::google-pasta=0.2.0
+  - conda-forge::h5py=3.16.0
+  - conda-forge::opt_einsum=3.4.0
+  - conda-forge::termcolor=3.4.0
+  - conda-forge::typing_extensions=4.16.0
+  - conda-forge::wrapt=2.5.2
+  - conda-forge::grpcio=1.82.3
+  - conda-forge::markdown=3.11.4
+  - conda-forge::werkzeug=3.1.9
+  - conda-forge::tensorboard-data-server=0.7.0
+  - conda-forge::keras=3.15.1
+  - conda-forge::six=1.17.0
+  - conda-forge::requests=2.34.2
+  - conda-forge::joblib=1.6.0
+  - conda-forge::tqdm=4.70.2
+  - conda-forge::matplotlib-base=3.11.2
+  - conda-forge::scipy=1.17.1
+  - conda-forge::numba=0.68.1
+  - conda-forge::umap-learn=0.5.12
+  - conda-forge::cython=3.3.2
+  - conda-forge::setuptools=81.0.0
+  - conda-forge::pydantic-settings=2.16.4
+  - conda-forge::python-dotenv=1.2.4

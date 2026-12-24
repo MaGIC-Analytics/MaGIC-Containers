@@ -1,0 +1,20 @@
+# wheel: popv-0.6.1-py3-none-any.whl (54885 B)
+popv==0.6.1 --hash=sha256:53ee7775abfc256485628696f3cf064e570046ed336b2399537b8f1314593249
+# wheel: OnClass-1.3-py3-none-any.whl (11520 B)
+onclass==1.3 --hash=sha256:68d05eeca49ea5ff2d5305c1bee2c314ca323b08657e7a802dd7ada947d498dc
+# wheel: huggingface-0.0.1-py3-none-any.whl (2455 B)
+huggingface==0.0.1 --hash=sha256:98a3409537557cd2fd768997ef94cab08529f86c5e106e6d54bbabdd5ee03910
+# wheel: scvi_tools-1.5.3-py3-none-any.whl (736547 B)
+scvi-tools==1.5.3 --hash=sha256:588db6fadaa61f790bc650cbc79fdd8b860f0993ba409de96bb2a53a0451820e
+# wheel: tensorflow_cpu-2.17.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (221357300 B)
+tensorflow-cpu==2.17.1 --hash=sha256:10567f927153f9789e7e7c92bac27f13ca22dfa0a60dc03a831343c96f4efb9e
+# wheel: tensorboard-2.17.1-py3-none-any.whl (5502989 B)
+tensorboard==2.17.1 --hash=sha256:253701a224000eeca01eee6f7e978aea7b408f60b91eb0babdb04e78947b773e
+# wheel: protobuf-4.25.9-cp37-abi3-manylinux2014_x86_64.whl (295178 B), protobuf-4.25.9-py3-none-any.whl (156822 B)
+protobuf==4.25.9 --hash=sha256:438c636de8fb706a0de94a12a268ef1ae8f5ba5ae655a7671fcda5968ba3c9be --hash=sha256:d49b615e7c935194ac161f0965699ac84df6112c378e05ec53da65d2e4cbb6d4
+# wheel: libclang-18.1.1-py2.py3-none-manylinux2010_x86_64.whl (24515943 B)
+libclang==18.1.1 --hash=sha256:c533091d8a3bbf7460a00cb6c1a71da93bffe148f172c7d03b1c31fbf8aa2a0b
+# wheel: scikit_misc-0.5.3-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (184263 B)
+scikit-misc==0.5.3 --hash=sha256:1861b2fa1619dd6645154cdb7d9696d71f0a0e7ef8f5201f1e7bacf21507c858
+# wheel: faiss_cpu-1.16.1-cp310-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (20154857 B)
+faiss-cpu==1.16.1 --hash=sha256:244e8e0a49a947387df07315d94be3d476f643daa00edcde723815ec8abec8a3
