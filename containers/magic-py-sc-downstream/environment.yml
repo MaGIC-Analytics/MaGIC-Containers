@@ -1,0 +1,54 @@
+# magic-py-sc-downstream: packages added to magic-py-gpu-base 1.1.0, each pinned. The image installs
+# from environment.lock.txt (the solved, explicit list: every package of the base unchanged plus the
+# packages added here), never from this file, and then the PyPI-only packages from
+# requirements.pip.lock.txt (pip --no-deps --require-hashes). Packages listed here that no
+# conda package needs are the declared dependencies of those PyPI packages.
+#
+# Solve on top of the base environment, never moving one of its packages:
+#   CONDA_OVERRIDE_CUDA=12.9 CONDA_OVERRIDE_ARCHSPEC=x86_64 \
+#   micromamba install -n base --freeze-installed --strict-channel-priority \
+#     -c conda-forge -c bioconda <the specs below>
+# CONDA_OVERRIDE_ARCHSPEC=x86_64 keeps the solve independent of the CPU of the machine that
+# runs it (awkward-cpp depends on the _x86_64-microarch-level marker package).
+name: magic-py-sc-downstream
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - conda-forge::scvelo=0.3.4
+  - bioconda::igblast=1.22.0
+  - bioconda::blast=2.17.0
+  - conda-forge::scanpy=1.12.5
+  - conda-forge::mudata=0.4.2
+  - conda-forge::adjusttext=1.4.0
+  - conda-forge::docrep=0.3.2
+  - conda-forge::marsilea=0.6.3
+  - conda-forge::numba=0.68.1
+  - conda-forge::requests=2.34.2
+  - conda-forge::tqdm=4.70.2
+  - conda-forge::leidenalg=0.12.0
+  - conda-forge::python-igraph=1.0.0
+  - conda-forge::pooch=1.9.0
+  - conda-forge::setuptools-scm=10.3.4
+  - conda-forge::polyleven=0.12.0
+  - conda-forge::plotnine=0.15.9
+  - conda-forge::rapidfuzz=4.0.1
+  - conda-forge::circlify=0.16.0
+  - conda-forge::scikit-learn=1.10.0
+  - conda-forge::fast-array-utils=1.7.0
+  - conda-forge::joblib=1.6.0
+  - conda-forge::networkx=3.7
+  - conda-forge::rich=15.0.0
+  - conda-forge::wrapt=2.5.2
+  - conda-forge::awkward=2.15.1
+  - conda-forge::logomaker=0.8.6
+  - conda-forge::python-levenshtein=0.28.0
+  - conda-forge::squarify=0.4.3
+  - conda-forge::biopython=1.88
+  - conda-forge::importlib-resources=7.1.0
+  - conda-forge::yamlordereddictloader=0.4.0
+  - conda-forge::plotly=7.2.0
+  - conda-forge::itables=2.9.2
+  - conda-forge::seaborn=0.13.2
+  - conda-forge::future=1.0.0
+  - conda-forge::requests-cache=1.4.0

@@ -1,0 +1,10 @@
+# Every file fetched for /opt/magic/data/, pinned by sha256 and size; bundled_data/build_data.py
+# downloads each one and fails on any mismatch. Licence and attribution: ATTRIBUTION.md.
+item	version	licence	file	url	sha256	bytes
+cell_ontology	2025-10-16	CC-BY-4.0	cl-basic.obo	http://purl.obolibrary.org/obo/cl/releases/2025-10-16/cl-basic.obo	2ee904c728ff736dadc71ef23e6ea90efb16a2ff4dcc10bc085ff65fb4d5adb3	2907656
+hra_crosswalk_celltypist	v1.4	CC-BY-4.0	celltypist-crosswalk.csv	https://cdn.humanatlas.io/digital-objects/ctann/celltypist/v1.4/assets/celltypist-crosswalk.csv	45c838d2883fdf9563918cc3882b06ff80a07906a60ff829c6b87dfa3baff492	98797
+hra_crosswalk_azimuth	v1.4	CC-BY-4.0	azimuth-crosswalk.csv	https://cdn.humanatlas.io/digital-objects/ctann/azimuth/v1.4/assets/azimuth-crosswalk.csv	e784be3db2826fafbe02782f55670172229406eb7c3fcf04c0fc3d0d881db342	112055
+hra_crosswalk_pan_human_azimuth	v1.3	CC-BY-4.0	pan-human-azimuth-crosswalk.csv	https://cdn.humanatlas.io/digital-objects/ctann/pan-human-azimuth/v1.3/assets/pan-human-azimuth-crosswalk.csv	0f8171145aa0cbad35f10ce6200ff681dc4aa8f21304c61d03edbdc0fbed1b4e	51617
+hra_crosswalk_popv	v1.5	CC-BY-4.0	popv-crosswalk.csv	https://cdn.humanatlas.io/digital-objects/ctann/popv/v1.5/assets/popv-crosswalk.csv	dfdcb565f29b5d16698e9269a9b29b48f5e541081210cffc0f68d36c5ebaee38	48964
+seurat_cell_cycle	cc.genes.updated.2019	MIT	cc.genes.updated.2019.rda	https://raw.githubusercontent.com/satijalab/seurat/2fee3a4edca6406110483bf0cbb8acc193b32584/data/cc.genes.updated.2019.rda	ffd7a3644f3137098d0d4b35c5ff654d70377a3ceab597b8159b0b9d16d84edf	538
+hcop_human_mouse	2026-10-01	CC0-1.0	human_mouse_hcop_fifteen_column.txt.gz	https://storage.googleapis.com/public-download-files/hcop/human_mouse_hcop_fifteen_column.txt.gz	0cfb78e4eb273751e0557e8230445a60e844bfaf958e32740d4a266fb41cdb35	3454647

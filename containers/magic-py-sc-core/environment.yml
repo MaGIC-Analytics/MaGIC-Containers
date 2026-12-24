@@ -1,0 +1,68 @@
+# magic-py-sc-core on magic-py-gpu-base 1.1.0, solved frozen: all 242 lines of the base lock kept
+# unchanged (name, version, build, md5), 193 lines added. The base 1.1.0 already carries numpy 2.4.6,
+# pandas 3.0.6, hdf5 2.2.0 nompi_hdbb200c_101 and the aws-c-auth/http/io/s3 1.0.0 and s2n 1.7.7 lines
+# that cudf 26.12 needs (numba <0.65, so numpy <2.5; pandas <3.1). The first block repeats the base's
+# direct pins (numpy and pandas included); every spec is pinned at the solved version. The image
+# installs from environment.lock.txt, never from this file.
+# PyPI part: requirements.pip.lock.txt (rapids-singlecell-cu12, scib-metrics, jax, jaxlib, chex,
+# doubletdetection, scikit-misc), pip --no-deps --require-hashes.
+#
+# Solve on top of the base environment, never moving one of its packages:
+#   CONDA_OVERRIDE_CUDA=12.9 CONDA_OVERRIDE_ARCHSPEC=x86_64 \
+#   micromamba install -n base --freeze-installed --strict-channel-priority \
+#     -c rapidsai -c conda-forge -c bioconda <the specs below>
+name: magic-py-sc-core
+channels:
+  - rapidsai
+  - conda-forge
+  - bioconda
+dependencies:
+  - conda-forge::python=3.13.18
+  - conda-forge::cupy=14.2.0
+  - conda-forge::pytorch=2.14.1=cuda129*
+  - conda-forge::scipy=1.17.1
+  - conda-forge::anndata=0.14.0
+  - conda-forge::h5py=3.16.0
+  - conda-forge::matplotlib-base=3.11.2
+  - conda-forge::pyyaml=6.0.5
+  - conda-forge::ipykernel=7.4.0
+  - conda-forge::nbclient=0.11.0
+  - conda-forge::nbformat=5.11.1
+  - conda-forge::jupyter_core=5.9.1
+  - conda-forge::jupyter_client=8.10.0
+  - conda-forge::procps-ng=4.0.8
+  - conda-forge::scanpy=1.12.5
+  - conda-forge::mudata=0.4.2
+  - conda-forge::muon=0.2.2
+  - conda-forge::scvi-tools=1.5.3
+  - bioconda::phenograph=1.5.7
+  - bioconda::scrublet=0.2.3
+  - bioconda::harmonypy=2.1.0
+  - conda-forge::ml_dtypes=0.7.0
+  - conda-forge::opt_einsum=3.4.0
+  - conda-forge::absl-py=2.5.1
+  - conda-forge::toolz=1.2.0
+  - conda-forge::plottable=0.1.5
+  - conda-forge::rich=15.0.0
+  - conda-forge::scikit-image=0.26.0
+  - conda-forge::docrep=0.3.2
+  - conda-forge::statsmodels=0.15.0
+  - conda-forge::tqdm=4.70.2
+  - conda-forge::umap-learn=0.6.1
+  - conda-forge::pynndescent=0.8.2
+  - conda-forge::numba=0.64.0
+  - conda-forge::scikit-learn=1.7.2
+  - bioconda::celltypist=1.7.1
+  - bioconda::cosg=1.2.1
+  - conda-forge::leidenalg=0.12.0
+  - conda-forge::python-igraph=1.0.0
+  - conda-forge::plotly=7.2.0
+  - conda-forge::itables=2.9.2
+  - conda-forge::seaborn=0.13.2
+  - rapidsai::cudf=26.12.00=cuda12*
+  - rapidsai::cuml=26.12.00=cuda12*
+  - rapidsai::cugraph=26.12.00=cuda12*
+  - rapidsai::cuvs=26.12.00=cuda12*
+  - conda-forge::cython=3.3.2
+  - conda-forge::numpy=2.4.6
+  - conda-forge::pandas=3.0.6

@@ -1,0 +1,79 @@
+---
+title: "MaGIC Python scRNA-seq downstream smoke test"
+jupyter:
+  kernelspec:
+    display_name: "MaGIC Python scRNA-seq downstream (magic-py-sc-downstream)"
+    language: python
+    name: magic-py-sc-downstream
+format:
+  html:
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+---
+
+<!--
+Smoke-test document for magic-py-sc-downstream (tests/checks.sh, check quarto_render_offline),
+rendered with no network through the image's own kernel. The plotly figure (plotly.js inline,
+no MathJax) and the itables table (offline mode: the DataTables bundle inline) are written into
+the page as raw HTML, so that the page is one self-contained file that names no remote script
+or style sheet.
+-->
+
+```{python}
+#| label: environment
+import sys
+
+import anndata
+import decoupler
+import itables
+import plotly
+import scanpy
+
+print("MAGIC-PY-EXECUTABLE:", sys.executable)
+print("MAGIC-PY-VERSIONS:", f"python {sys.version.split()[0]}", f"anndata {anndata.__version__}",
+      f"scanpy {scanpy.__version__}", f"decoupler {decoupler.__version__}",
+      f"plotly {plotly.__version__}", f"itables {itables.__version__}")
+```
+
+```{python}
+#| label: helpers
+from IPython.display import Markdown
+from IPython.utils.capture import capture_output
+
+
+def as_raw_html(html):
+    """A Markdown output holding one raw HTML block: Quarto adds no script tag for it."""
+    return Markdown("```{=html}\n" + html + "\n```")
+
+
+def captured_html(fn, *args, **kwargs):
+    """The HTML that fn displays, as one string."""
+    with capture_output() as cap:
+        fn(*args, **kwargs)
+    return "\n".join(o.data["text/html"] for o in cap.outputs if "text/html" in o.data)
+```
+
+```{python}
+#| label: fig-plotly
+import numpy as np
+import plotly.express as px
+
+rng = np.random.default_rng(42)
+xy = rng.normal(size=(200, 2))
+fig = px.scatter(x=xy[:, 0], y=xy[:, 1], title="MAGIC-PLOTLY-TITLE")
+as_raw_html(fig.to_html(full_html=False, include_plotlyjs=True, include_mathjax=False))
+```
+
+```{python}
+#| label: tbl-itables
+import pandas as pd
+from itables import init_notebook_mode, show
+
+df = pd.DataFrame({"cluster": [f"c{i}" for i in range(12)],
+                   "cells": rng.integers(10, 500, 12)})
+df.loc[0, "cluster"] = "MAGIC-ITABLES-CELL"
+as_raw_html(captured_html(init_notebook_mode, all_interactive=False, connected=False)
+            + captured_html(show, df))
+```

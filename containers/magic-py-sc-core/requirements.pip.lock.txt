@@ -1,0 +1,14 @@
+# wheel: rapids_singlecell_cu12-0.18.1-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (18073232 B)
+rapids-singlecell-cu12==0.18.1 --hash=sha256:7f4c89636d1aa6e86a406383df40b5e2fce459e95ea9f5f3545d71224df95779
+# wheel: scib_metrics-0.6.3-py3-none-any.whl (43013 B)
+scib-metrics==0.6.3 --hash=sha256:9a68eb39d92044c44acc5747b436ef3248966f077cfa13eea039030c0d8202d1
+# wheel: jax-0.12.1-py3-none-any.whl (3660228 B)
+jax==0.12.1 --hash=sha256:617d896256e0e3781f5e6b0e5bcdbe49b038d63f69d37dd8de1edf0f1c9f0573
+# wheel: jaxlib-0.12.1-cp313-cp313-manylinux_2_27_x86_64.whl (83360926 B)
+jaxlib==0.12.1 --hash=sha256:5d29c5f1ff9643ef8366a24cfecedb8a98c0bad4f0c87d5d9a47721c6fc193d8
+# wheel: chex-0.1.92-py3-none-any.whl (102275 B)
+chex==0.1.92 --hash=sha256:f34989d9bff7954edfab09fba7757e3d62404da34577bff0d253599ec5b4f93d
+# wheel: doubletdetection-4.3.0.post1-py3-none-any.whl (11238 B)
+doubletdetection==4.3.0.post1 --hash=sha256:dc02698e96300c7cc5713de8a3ad834c206ed61e50e5acfc52fb43eb3ce5e5bc
+# wheel: scikit_misc-0.5.3-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (183439 B)
+scikit-misc==0.5.3 --hash=sha256:a98c7507c40436419c5f743adceb155d500cc555e05048a59acea7874e700912
