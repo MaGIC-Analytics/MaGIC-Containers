@@ -1,0 +1,61 @@
+# magic-r-sc: direct dependencies, each pinned. The image installs from environment.lock.txt
+# (the solved, explicit package list), never from this file. Quarto is NOT a conda package here:
+# the Dockerfile installs the standalone Quarto 1.11.9 release. dsb is installed from its CRAN
+# source release (no conda build for R 4.5); see README.md.
+name: magic-r-sc
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  # R, .h5ad input and output, the kernel and the knitr engine
+  - conda-forge::r-base=4.5.3
+  - bioconda::bioconductor-anndatar=1.2.3
+  - bioconda::bioconductor-rhdf5=2.54.1
+  - conda-forge::r-irkernel=1.3.2
+  - conda-forge::r-knitr=1.52
+  - conda-forge::r-rmarkdown=2.32
+  - conda-forge::r-ggplot2=4.0.5
+  - conda-forge::r-yaml=2.3.12
+  - conda-forge::r-jsonlite=2.0.0
+  - conda-forge::procps-ng=4.0.8
+  # Containers and matrices
+  - bioconda::bioconductor-singlecellexperiment=1.32.0
+  - bioconda::bioconductor-summarizedexperiment=1.40.0
+  - bioconda::bioconductor-s4vectors=0.48.1
+  - bioconda::bioconductor-biocparallel=1.44.0
+  - conda-forge::r-matrix=1.7_6
+  - conda-forge::r-data.table=1.18.6.1
+  # Doublets, ambient RNA, ADT normalisation (dsb: limma, mclust, magrittr)
+  - bioconda::bioconductor-scdblfinder=1.24.10
+  - conda-forge::r-soupx=1.6.2
+  - bioconda::bioconductor-celda=1.26.0
+  - bioconda::bioconductor-limma=3.66.0
+  - conda-forge::r-mclust=6.1.4
+  - conda-forge::r-magrittr=2.0.5
+  # Annotation and reference transfer
+  - bioconda::bioconductor-singler=2.12.0
+  # scrapper is only suggested by SingleR, but SingleR(aggr.ref = TRUE) needs it
+  - bioconda::bioconductor-scrapper=1.4.0
+  - bioconda::bioconductor-celldex=1.20.0
+  - conda-forge::r-seurat=5.5.1
+  - conda-forge::r-seuratobject=5.4.0
+  - bioconda::r-bpcells=0.3.1
+  # SCTransform v2 (reference transfer) uses glmGamPoi when it is installed
+  - bioconda::bioconductor-glmgampoi=1.22.0
+  # Composition
+  - bioconda::bioconductor-sccomp=2.2.0
+  # cmdstanr 1.0.0 rejects the data list sccomp 2.2.0 passes to Stan; 0.9.0 accepts it
+  - conda-forge::r-cmdstanr=0.9.0
+  - conda-forge::cmdstan=2.39.0
+  - bioconda::bioconductor-speckle=1.10.0
+  - bioconda::bioconductor-edger=4.8.2
+  # Trajectories
+  - bioconda::r-monocle3=1.4.27
+  - bioconda::bioconductor-slingshot=2.18.0
+  # Figures and notebook widgets
+  - bioconda::bioconductor-complexheatmap=2.26.1
+  - conda-forge::r-ggrepel=0.9.8
+  - conda-forge::r-htmltools=0.5.9
+  - conda-forge::r-base64enc=0.1_6
+  - conda-forge::r-dt=0.34.0
+  - conda-forge::r-plotly=4.12.1

@@ -1,0 +1,48 @@
+---
+title: Widget stage
+engine: knitr
+jupyter:
+  jupytext:
+    text_representation:
+      extension: .qmd
+      format_name: quarto
+  kernelspec:
+    display_name: MaGIC R scRNA-seq (magic-r-sc)
+    language: R
+    name: magic-r-sc
+---
+
+This stage reads its parameters file, builds a table of synthetic cells and shows it as an
+interactive plotly figure and an interactive DT table.
+
+```{r}
+#| label: load
+p <- yaml::read_yaml("notebook_widgets.params.yml")
+set.seed(p$seed)
+cells <- data.frame(
+  cell = sprintf("PRJ042_S01_C%04d", seq_len(p$n_cells)),
+  cell_type = sample(c("Tcell", "Bcell", "Myeloid"), p$n_cells, replace = TRUE),
+  umap_1 = round(stats::rnorm(p$n_cells), 3),
+  umap_2 = round(stats::rnorm(p$n_cells), 3)
+)
+cat("MAGIC-WIDGETS-CELLS", nrow(cells), "\n")
+```
+
+```{r}
+#| label: embedding
+plotly::plot_ly(cells, x = ~umap_1, y = ~umap_2, color = ~cell_type, text = ~cell,
+                type = "scatter", mode = "markers")
+```
+
+```{r}
+#| label: cells-table
+DT::datatable(cells, rownames = FALSE, filter = "top", options = list(pageLength = 10))
+```
+
+## Extend this analysis
+
+Edit the cell below or add cells after it; they run on the same kernel.
+
+```{r}
+table(cells$cell_type)
+```

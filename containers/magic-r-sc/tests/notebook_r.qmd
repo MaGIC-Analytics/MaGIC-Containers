@@ -1,0 +1,44 @@
+---
+title: R single-cell stage
+engine: knitr
+jupyter:
+  jupytext:
+    text_representation:
+      extension: .qmd
+      format_name: quarto
+  kernelspec:
+    display_name: MaGIC R scRNA-seq (magic-r-sc)
+    language: R
+    name: magic-r-sc
+---
+
+This stage reads its parameters file, loads the AnnData checkpoint it names with anndataR as a
+SingleCellExperiment and draws the embedding.
+
+```{r}
+#| label: load
+p <- yaml::read_yaml("notebook_r.params.yml")
+suppressPackageStartupMessages(library(SingleCellExperiment))
+sce <- anndataR::read_h5ad(p$h5ad, as = "SingleCellExperiment")
+cat("MAGIC-NOTEBOOK-CELLS", ncol(sce), "\n")
+cat("MAGIC-NOTEBOOK-PYTHON", reticulate::py_available(initialize = FALSE), "\n")
+```
+
+```{r}
+#| label: fig-embedding
+#| fig-cap: Embedding of the cells coloured by cell type
+#| fig-height: 4
+#| fig-width: 6
+library(ggplot2)
+emb <- data.frame(reducedDim(sce, "X_umap"), cell_type = sce$cell_type)
+names(emb)[1:2] <- c("dim1", "dim2")
+ggplot(emb, aes(dim1, dim2, colour = cell_type)) + geom_point(size = p$point_size)
+```
+
+## Extend this analysis
+
+Edit the cell below or add cells after it; they run on the same kernel.
+
+```{r}
+table(sce$cell_type)
+```
