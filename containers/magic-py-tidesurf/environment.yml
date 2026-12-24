@@ -1,0 +1,19 @@
+# magic-py-tidesurf: tidesurf and pysam. The image installs from environment.lock.txt (explicit
+# list), then tidesurf from requirements.pip.lock.txt (it exists only on PyPI) with
+# pip --no-deps --require-hashes; every other package listed here is pysam or a declared
+# dependency of tidesurf.
+#   CONDA_OVERRIDE_ARCHSPEC=x86_64 micromamba create -n solve --strict-channel-priority -f environment.yml
+name: magic-py-tidesurf
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - conda-forge::python=3.13.18
+  - bioconda::pysam=0.24.1
+  - conda-forge::numpy=2.5.5
+  - conda-forge::scipy=1.18.1
+  - conda-forge::anndata=0.14.0
+  - conda-forge::polars=2.2.0
+  - conda-forge::tqdm=4.70.2
+  - conda-forge::cython=3.3.2
+  - conda-forge::procps-ng=4.0.8

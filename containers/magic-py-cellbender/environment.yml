@@ -1,0 +1,17 @@
+# magic-py-cellbender: CellBender with the CUDA 12.9 build of PyTorch, nothing else. The image
+# installs from environment.lock.txt (explicit list), never from this file.
+#
+# The CUDA build of pytorch depends on the __cuda virtual package; on a machine without a GPU
+# set it for the solve only. CONDA_OVERRIDE_ARCHSPEC=x86_64 keeps the solve independent of the
+# solving machine's CPU:
+#   CONDA_OVERRIDE_CUDA=12.9 CONDA_OVERRIDE_ARCHSPEC=x86_64 \
+#   micromamba create -n solve --strict-channel-priority -f environment.yml
+name: magic-py-cellbender
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - conda-forge::python=3.13.18
+  - conda-forge::pytorch=2.14.1=cuda129*
+  - bioconda::cellbender=0.4.0
+  - conda-forge::procps-ng=4.0.8
